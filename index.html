@@ -47,7 +47,7 @@ header{position:relative;overflow:hidden;background:radial-gradient(900px 480px 
 <p>Posição real, altitude e velocidade em tempo real.</p></div>
 </div>
 <div class="search">
-<input id="q" placeholder="Número do voo ao vivo: ex. GLO1287, TAM8084, AZU4000" aria-label="Número do voo">
+<input id="q" placeholder="Digite o número do voo: ex. AA958" aria-label="Número do voo">
 <button id="b">Buscar</button>
 </div>
 <div class="chips" id="chips"></div>
@@ -62,16 +62,42 @@ const AIRPORTS=[["GRU","São Paulo · Guarulhos",-23.4356,-46.4731],["CGH","São
 ["MIA","Miami",25.7933,-80.2906],["LIS","Lisboa",38.7742,-9.1342],["JFK","Nova York · JFK",40.6413,-73.7781]];
 const out=document.getElementById('out');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CALLSIGN={LA:"TAM",JJ:"TAM",G3:"GLO",AD:"AZU",AA:"AAL",DL:"DAL",UA:"UAL",TP:"TAP",AF:"AFR",LH:"DLH",BA:"BAW",EK:"UAE",QR:"QTR",CM:"CMP",AV:"AVA",AM:"AMX",IB:"IBE",KL:"KLM",AC:"ACA",AS:"ASA",B6:"JBU",WN:"SWA",AR:"ARG",TK:"THY",ET:"ETH",QF:"QFA",NH:"ANA",JL:"JAL",KE:"KAL",CX:"CPA",SQ:"SIA",VS:"VIR",HA:"HAL",F9:"FFT",NK:"NKS"};
+const AIRLINE={AA:"American Airlines",LA:"LATAM",JJ:"LATAM",G3:"GOL",AD:"Azul",DL:"Delta",UA:"United",TP:"TAP Air Portugal",AF:"Air France",LH:"Lufthansa",BA:"British Airways",EK:"Emirates",QR:"Qatar Airways",CM:"Copa Airlines",AV:"Avianca",AM:"Aeroméxico",IB:"Iberia",KL:"KLM",AC:"Air Canada"};
+const MODEL={B772:"Boeing 777-200",B77W:"Boeing 777-300ER",B788:"Boeing 787-8",B789:"Boeing 787-9",B78X:"Boeing 787-10",B738:"Boeing 737-800",B739:"Boeing 737-900",B38M:"Boeing 737 MAX 8",B39M:"Boeing 737 MAX 9",A319:"Airbus A319",A320:"Airbus A320",A321:"Airbus A321",A20N:"Airbus A320neo",A21N:"Airbus A321neo",A332:"Airbus A330-200",A333:"Airbus A330-300",A339:"Airbus A330-900neo",A359:"Airbus A350-900",A35K:"Airbus A350-1000",A388:"Airbus A380",E190:"Embraer E190",E195:"Embraer E195",E290:"Embraer E190-E2",E295:"Embraer E195-E2",AT76:"ATR 72"};
+function variants(q){
+ const m=q.match(/^([A-Z][A-Z0-9]|[0-9][A-Z])(\d.*)$/);
+ const out=[q];
+ if(m&&CALLSIGN[m[1]])out.unshift(CALLSIGN[m[1]]+m[2]);
+ return [...new Set(out)];
+}
+function prettyNumber(cs){
+ for(const [iata,icao] of Object.entries(CALLSIGN)){
+  if(cs.startsWith(icao)&&/^\d/.test(cs.slice(icao.length)))return iata+cs.slice(icao.length);
+ }
+ return cs;
+}
 function card(ac){
- const alt=ac.alt_baro==='ground'?'no solo':(ac.alt_baro?Number(ac.alt_baro).toLocaleString('pt-BR')+' pés':'altitude não informada');
+ const cs=(ac.flight||'').trim(), num=prettyNumber(cs);
+ const iata=(num.match(/^[A-Z][A-Z0-9]/)||[])[0];
+ const ground=ac.alt_baro==='ground';
+ const kmh=ac.gs?Math.round(ac.gs*1.852):0;
+ const metros=typeof ac.alt_baro==='number'?Math.round(ac.alt_baro*0.3048):null;
+ const big=ground?'Está no solo agora':'Está voando agora';
+ const detail=ground
+  ?'O avião está no aeroporto, parado ou taxiando.'
+  :`Altitude de ${metros?metros.toLocaleString('pt-BR')+' metros':'—'} · velocidade de ${kmh?kmh.toLocaleString('pt-BR')+' km/h':'—'}.`;
  let map='';
  if(typeof ac.lat==='number'){
   const x=((ac.lon+180)/360*720).toFixed(1), y=((90-ac.lat)/180*340).toFixed(1);
-  map=`<svg class="map" viewBox="0 0 720 340" role="img" aria-label="Posição atual"><circle cx="${x}" cy="${y}" r="8" fill="#1663d9" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y-14}" font-weight="800" fill="#0a1f44" text-anchor="middle">${esc((ac.flight||'').trim())}</text></svg>`;
+  map=`<svg class="map" viewBox="0 0 720 340" role="img" aria-label="Onde o avião está"><circle cx="${x}" cy="${y}" r="9" fill="#1663d9" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y-15}" font-weight="800" fill="#0a1f44" text-anchor="middle">${esc(num)}</text></svg>`;
  }
- return `<div class="card"><b>${esc((ac.flight||'').trim()||'Sem identificação')}</b>
- <span class="live">${ac.alt_baro==='ground'?'No solo':'Em voo ao vivo'}</span><br>
- <span class="muted">${esc(ac.t||'aeronave não informada')} · ${esc(ac.r||'matrícula não informada')} · ${alt}${ac.gs?' · '+Math.round(ac.gs)+' nós':''}</span>${map}</div>`;
+ return `<div class="card">
+  <div style="font-size:26px;font-weight:900;color:#0a1f44">${esc(num)}${AIRLINE[iata]?' · '+esc(AIRLINE[iata]):''}</div>
+  <div style="font-size:20px;font-weight:800;color:${ground?'#b7791f':'#128a4c'};margin:6px 0">${big}</div>
+  <div style="font-size:16px">${detail}</div>
+  <div class="muted" style="margin-top:8px">Avião: ${esc(MODEL[ac.t]||ac.t||'não informado')}${ac.r?' · matrícula '+esc(ac.r):''} · atualizado agora</div>
+  ${map}</div>`;
 }
 async function near(code,name,lat,lon){
  out.textContent='Carregando aviões reais perto de '+name+' ('+code+')…';
@@ -79,20 +105,26 @@ async function near(code,name,lat,lon){
   const r=await fetch(`https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/25`);
   const d=await r.json();
   const list=(d.ac||[]).filter(a=>a.flight&&a.flight.trim()).slice(0,20);
-  out.innerHTML=list.length?`<h2>Aviões perto de ${esc(name)} (${code}) agora</h2>`+list.map(card).join('')
+  out.innerHTML=list.length?`<h2>Aviões em ${esc(name)} (${code}) agora</h2><p class='muted'>Lista ao vivo, atualizada na hora.</p>`+list.map(card).join('')
    :'Nenhum avião identificado perto de '+esc(name)+' neste instante.';
  }catch(e){ out.textContent='Não consegui carregar os dados ao vivo agora. Tente de novo em instantes.'; }
 }
 async function search(){
  const q=document.getElementById('q').value.trim().toUpperCase().replace(/[\s-]/g,'');
- if(!q)return;
- out.textContent='Buscando '+q+' ao vivo…';
- try{
-  const r=await fetch('https://api.adsb.lol/v2/callsign/'+encodeURIComponent(q));
-  const d=await r.json(); const list=d.ac||[];
-  out.innerHTML=list.length?list.map(card).join('')
-   :`<div class="card"><b>${esc(q)}</b><br><span class="muted">Não está aparecendo ao vivo agora. Na fonte gratuita, o voo só aparece enquanto está voando e dentro da cobertura dos receptores.</span></div>`;
- }catch(e){ out.textContent='A busca falhou agora. Tente de novo em instantes.'; }
+ if(!q){out.innerHTML='<div class="card"><b>Digite o número do voo</b><br><span class="muted">Exemplo: AA958, LA8084 ou G31287. Está no seu bilhete ou no painel do aeroporto.</span></div>';return;}
+ out.innerHTML='<div class="card">Procurando o voo <b>'+esc(q)+'</b>…</div>';
+ for(const cs of variants(q)){
+  try{
+   const r=await fetch('https://api.adsb.lol/v2/callsign/'+encodeURIComponent(cs));
+   if(!r.ok)continue;
+   const d=await r.json(); const list=d.ac||[];
+   if(list.length){out.innerHTML=list.map(card).join('');return;}
+  }catch(e){}
+ }
+ out.innerHTML=`<div class="card"><b style="font-size:20px">Não achei o voo ${esc(q)} agora</b>
+ <p>Isso acontece quando o avião ainda não ligou o sinal, já pousou faz tempo ou está fora da área dos receptores.</p>
+ <p class="muted">Confira se o número está igual ao do bilhete (ex.: AA958) e tente de novo em alguns minutos. Ou toque num aeroporto abaixo para ver os aviões que estão lá agora.</p>
+ <button onclick="search()" style="background:#1663d9;color:#fff;border:0;border-radius:12px;padding:12px 20px;font-weight:800;cursor:pointer">Tentar de novo</button></div>`;
 }
 document.getElementById('b').onclick=search;
 document.getElementById('q').onkeydown=e=>{if(e.key==='Enter')search()};
