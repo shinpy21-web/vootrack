@@ -74,6 +74,8 @@ h2{font-size:22px;letter-spacing:-.4px;margin:26px 0 4px;color:#0a1f44}
 .row .st{font-weight:800;white-space:nowrap}
 .st.ground{color:#9a6a12}.st.flying{color:#0e7a45}
 .retry{background:#1663d9;color:#fff;border:0;border-radius:14px;padding:13px 22px;font-weight:800;font-size:16px;cursor:pointer}
+.share{margin-top:16px;background:#eaf2ff;color:#1663d9;border:1.5px solid #bcd4fb;border-radius:14px;padding:12px 20px;font-weight:800;font-size:16px;cursor:pointer}
+.share:active{transform:scale(.97)}
 footer{padding:8px 18px 34px;text-align:center;color:#5a6b84;font-size:13px}
 @media (prefers-reduced-motion:reduce){#hero-3d canvas{transition:none}.search button{transition:none}}
 </style>
@@ -142,19 +144,28 @@ function answerCard(ac){
   : '';
  return `<div class="card answer">
  <div class="flight-num">Voo ${esc(num)}${AIRLINE[iata]?' · '+esc(AIRLINE[iata]):''}<span class="live"><i></i>AO VIVO</span></div>
- <div class="big ${ground?'ground':'flying'}">${ground?'Está no solo agora':'Está voando agora'}</div>
- <div class="detail">${ground?'O avião está no aeroporto, parado ou taxiando.':'Ele já decolou e está a caminho.'}</div>
+ <div class="big ${ground?'ground':'flying'}" data-live="big">${ground?'Está no solo agora':'Está voando agora'}</div>
+ <div class="detail" data-live="detail">${ground?'O avião está no aeroporto, parado ou taxiando.':'Ele já decolou e está a caminho.'}</div>
  <div class="facts">
  ${ground?'':`<div class="fact"><small>Altitude</small><b>${metros?metros.toLocaleString('pt-BR')+' metros':'—'}</b></div>
  <div class="fact"><small>Velocidade</small><b>${kmh?kmh.toLocaleString('pt-BR')+' km/h':'—'}</b></div>`}
  <div class="fact"><small>Avião</small><b>${esc(MODEL[ac.t]||ac.t||'Não informado')}</b></div>
  <div class="fact"><small>Atualizado</small><b>agora</b></div>
- </div>${map}</div>`;
+ </div><button class="share" onclick="copyLink(this)">🔗 Copiar link deste voo</button>${map}</div>`;
+}
+function flightURL(q){return location.origin+location.pathname+'?voo='+encodeURIComponent(q)}
+async function copyLink(btn){
+ const q=document.getElementById('q').value.trim().toUpperCase().replace(/[\s-]/g,'');
+ const url=flightURL(q);
+ try{await navigator.clipboard.writeText(url);btn.textContent='✅ Link copiado!'}
+ catch(e){prompt('Copie o link deste voo:',url)}
+ setTimeout(()=>btn.textContent='🔗 Copiar link deste voo',2500);
 }
 async function search(qArg){
  const q=(qArg||document.getElementById('q').value).trim().toUpperCase().replace(/[\s-]/g,'');
  if(qArg)document.getElementById('q').value=q;
  if(!q){out.innerHTML='<div class="card"><b style="font-size:19px">Digite o número do voo</b><p class="muted" style="margin:6px 0 0">Ele está no seu bilhete ou no painel do aeroporto. Exemplo: AA958.</p></div>';return}
+ try{history.replaceState(null,'',flightURL(q))}catch(e){}
  out.innerHTML='<div class="card">Procurando o voo <b>'+esc(q)+'</b>…</div>';
  out.scrollIntoView({behavior:'smooth',block:'nearest'});
  const list=await fetchFlight(q);
@@ -200,13 +211,29 @@ function startLive(q,first){
   if(document.hidden)return;
   const list=await fetchFlight(q);
   if(!list||!list.length)return;
-  const ac=list[0];
-  out.innerHTML=list.map(answerCard).join('');
-  drawMap(ac);
-  if(liveMap&&typeof ac.lat==='number'){
-   trailPts.push([ac.lat,ac.lon]);
-   if(liveTrail)liveTrail.setLatLngs(trailPts);
+  const ac=list[0], ground=ac.alt_baro==='ground';
+  /* Atualiza só os textos: o mapa NÃO é recriado, então o zoom da pessoa
+     fica, o aviãozinho desliza e a linha do caminho vai crescendo. */
+  const big=out.querySelector('[data-live="big"]'), det=out.querySelector('[data-live="detail"]');
+  if(big){big.textContent=ground?'Está no solo agora':'Está voando agora';big.className='big '+(ground?'ground':'flying')}
+  if(det)det.textContent=ground?'O avião está no aeroporto, parado ou taxiando.':'Ele já decolou e está a caminho.';
+  const facts=out.querySelector('.facts');
+  if(facts&&!ground){
+   const kmh=ac.gs?Math.round(ac.gs*1.852):0;
+   const metros=typeof ac.alt_baro==='number'?Math.round(ac.alt_baro*.3048):null;
+   const vals=facts.querySelectorAll('.fact b');
+   if(vals.length>=4){vals[0].textContent=metros?metros.toLocaleString('pt-BR')+' metros':'—';
+    vals[1].textContent=kmh?kmh.toLocaleString('pt-BR')+' km/h':'—';}
   }
+  if(liveMap&&liveMarker&&typeof ac.lat==='number'){
+   const pos=[ac.lat,ac.lon], last=trailPts[trailPts.length-1];
+   liveMarker.setLatLng(pos);
+   liveMarker.setIcon(planeIcon(ac.track??ac.true_heading));
+   if(!last||Math.abs(last[0]-pos[0])>1e-5||Math.abs(last[1]-pos[1])>1e-5){
+    trailPts.push(pos); if(liveTrail)liveTrail.setLatLngs(trailPts);
+   }
+   if(!liveMap.getBounds().contains(pos))liveMap.panTo(pos,{animate:true});
+  }else if(typeof ac.lat==='number'){drawMap(ac)}
  },20000);
 }
 
@@ -225,6 +252,8 @@ async function loadNear(code,name,lat,lon,btn){
  }).join('');
 }
 document.getElementById('b').onclick=()=>search();
+const _vooInicial=new URLSearchParams(location.search).get('voo');
+if(_vooInicial)search(_vooInicial);
 document.getElementById('q').onkeydown=e=>{if(e.key==='Enter')search()};
 document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>search(b.dataset.ex));
 const chips=document.getElementById('chips');
