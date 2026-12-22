@@ -9,6 +9,29 @@ function variants(q) {
   if (m && CALLSIGN[m[1]]) out.unshift(CALLSIGN[m[1]] + m[2]);
   return [...new Set(out)];
 }
+function distKm(a,b,c,d){const R=6371,t=x=>x*Math.PI/180;
+ const h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;
+ return 2*R*Math.asin(Math.sqrt(h));}
+async function rota(callsign, ac) {
+  try {
+    const r = await fetch("https://api.adsbdb.com/v0/callsign/" + encodeURIComponent(callsign));
+    if (!r.ok) return null;
+    const fr = (await r.json())?.response?.flightroute;
+    if (!fr?.origin || !fr?.destination) return null;
+    const o=fr.origin, d=fr.destination;
+    /* só mostra se fizer sentido com a posição real (evita rota velha/errada) */
+    if (typeof ac.lat === "number") {
+      const perto = Math.min(distKm(ac.lat,ac.lon,o.latitude,o.longitude),
+                             distKm(ac.lat,ac.lon,d.latitude,d.longitude));
+      const total = distKm(o.latitude,o.longitude,d.latitude,d.longitude);
+      const desvio = distKm(ac.lat,ac.lon,o.latitude,o.longitude)
+                   + distKm(ac.lat,ac.lon,d.latitude,d.longitude) - total;
+      if (perto > 900 && desvio > 900) return null;
+    }
+    return { origem:{codigo:o.iata_code,cidade:o.municipality,nome:o.name,lat:o.latitude,lon:o.longitude},
+             destino:{codigo:d.iata_code,cidade:d.municipality,nome:d.name,lat:d.latitude,lon:d.longitude} };
+  } catch { return null; }
+}
 async function adsb(path) {
   const r = await fetch("https://api.adsb.lol/v2/" + path, {
     headers: { "user-agent": "VOOTRACK/1.0 (consulta publica de voos)" },
@@ -25,7 +48,11 @@ export default async function handler(req, res) {
       if (!/^[A-Z0-9]{3,9}$/.test(clean)) return res.status(400).json({ ac: [], erro: "numero_invalido" });
       for (const cs of variants(clean)) {
         const d = await adsb("callsign/" + encodeURIComponent(cs));
-        if ((d.ac || []).length) return res.status(200).json({ ac: d.ac, now: d.now });
+        if ((d.ac || []).length) {
+          const ac0 = d.ac[0];
+          ac0.rota = await rota(cs, ac0);
+          return res.status(200).json({ ac: d.ac, now: d.now });
+        }
       }
       return res.status(200).json({ ac: [] });
     }
