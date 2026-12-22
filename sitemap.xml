@@ -5,4 +5,6 @@
 <url><loc>https://vootrack.vercel.app/privacidade.html</loc><priority>0.4</priority></url>
 <url><loc>https://vootrack.vercel.app/termos.html</loc><priority>0.4</priority></url>
 <url><loc>https://vootrack.vercel.app/contato.html</loc><priority>0.4</priority></url>
+<url><loc>https://vootrack.vercel.app/guia.html</loc><priority>0.8</priority></url>
+<url><loc>https://vootrack.vercel.app/aeroportos.html</loc><priority>0.8</priority></url>
 </urlset>

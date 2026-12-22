@@ -5,6 +5,8 @@ altitude em metros e velocidade em km/h. Dados de contribuidores adsb.lol (ODbL 
 Site informativo, não oficial: para horários e portões, consulte a companhia aérea.
 ## Páginas
 - [Início](https://vootrack.vercel.app/)
+- [Guia: como acompanhar um voo pelo número](https://vootrack.vercel.app/guia.html)
+- [Aeroportos ao vivo](https://vootrack.vercel.app/aeroportos.html)
 - [Sobre](https://vootrack.vercel.app/sobre.html)
 - [Privacidade](https://vootrack.vercel.app/privacidade.html)
 - [Termos](https://vootrack.vercel.app/termos.html)
