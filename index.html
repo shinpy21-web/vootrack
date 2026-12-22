@@ -134,7 +134,14 @@ document.getElementById('ck-no').onclick=function(){set('recusado')};}catch(e){}
 <script>
 const AIRPORTS=[["GRU","Guarulhos",-23.4356,-46.4731],["CGH","Congonhas",-23.6261,-46.6564],
 ["BSB","Brasília",-15.8692,-47.9208],["GIG","Rio · Galeão",-22.8099,-43.2505],["CGR","Campo Grande",-20.4686,-54.6725],
-["SSA","Salvador",-12.9109,-38.3315],["REC","Recife",-8.1265,-34.9236],["MIA","Miami",25.7933,-80.2906],["LIS","Lisboa",38.7742,-9.1342]];
+["SSA","Salvador",-12.9109,-38.3315],["REC","Recife",-8.1265,-34.9236],
+["CGB","Várzea Grande · Cuiabá",-15.6529,-56.1167],["VCP","Campinas",-23.0074,-47.1345],
+["CNF","Belo Horizonte",-19.6244,-43.9719],["POA","Porto Alegre",-29.9939,-51.1714],
+["CWB","Curitiba",-25.5285,-49.1731],["FOR","Fortaleza",-3.7763,-38.5326],
+["MAO","Manaus",-3.0386,-60.0497],["BEL","Belém",-1.3792,-48.4763],
+["GYN","Goiânia",-16.6320,-49.2207],["FLN","Florianópolis",-27.6703,-48.5525],
+["VIX","Vitória",-20.2581,-40.2864],["NAT","Natal",-5.7681,-35.3664],
+["MIA","Miami",25.7933,-80.2906],["LIS","Lisboa",38.7742,-9.1342]];
 const CALLSIGN={LA:"TAM",JJ:"TAM",G3:"GLO",AD:"AZU",AA:"AAL",DL:"DAL",UA:"UAL",TP:"TAP",AF:"AFR",LH:"DLH",BA:"BAW",EK:"UAE",QR:"QTR",CM:"CMP",AV:"AVA",AM:"AMX",IB:"IBE",KL:"KLM",AC:"ACA",AS:"ASA",B6:"JBU",WN:"SWA",AR:"ARG",TK:"THY",ET:"ETH",QF:"QFA",NH:"ANA",JL:"JAL",KE:"KAL",CX:"CPA",SQ:"SIA",VS:"VIR",HA:"HAL",F9:"FFT",NK:"NKS"};
 const AIRLINE={AA:"American Airlines",LA:"LATAM",JJ:"LATAM",G3:"GOL",AD:"Azul",DL:"Delta",UA:"United",TP:"TAP Air Portugal",AF:"Air France",LH:"Lufthansa",BA:"British Airways",EK:"Emirates",QR:"Qatar Airways",CM:"Copa Airlines",AV:"Avianca",AM:"Aeroméxico",IB:"Iberia",KL:"KLM",AC:"Air Canada"};
 const MODEL={B772:"Boeing 777-200",B77W:"Boeing 777-300ER",B788:"Boeing 787-8",B789:"Boeing 787-9",B78X:"Boeing 787-10",B738:"Boeing 737-800",B739:"Boeing 737-900",B38M:"Boeing 737 MAX 8",B39M:"Boeing 737 MAX 9",A319:"Airbus A319",A320:"Airbus A320",A321:"Airbus A321",A20N:"Airbus A320neo",A21N:"Airbus A321neo",A332:"Airbus A330-200",A333:"Airbus A330-300",A339:"Airbus A330-900neo",A359:"Airbus A350-900",A35K:"Airbus A350-1000",A388:"Airbus A380",E190:"Embraer E190",E195:"Embraer E195",E290:"Embraer E190-E2",E295:"Embraer E195-E2",AT76:"ATR 72"};
@@ -158,6 +165,32 @@ async function fetchNear(lat,lon){
  try{const d=await getJSON(`https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/25`);
  return (d.ac||[]).filter(a=>a.flight&&a.flight.trim())}catch(e){return null}
 }
+
+function distKm(a,b,c,d){const R=6371,t=x=>x*Math.PI/180;
+ const h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;
+ return 2*R*Math.asin(Math.sqrt(h));}
+function rotaHtml(ac,ground,kmh){
+ const r=ac.rota;
+ if(!r)return '<p class="muted" style="margin:12px 0 0">Origem e destino não informados para este voo na fonte gratuita.</p>';
+ let extra='';
+ if(typeof ac.lat==='number'&&!ground){
+  const total=distKm(r.origem.lat,r.origem.lon,r.destino.lat,r.destino.lon);
+  const falta=distKm(ac.lat,ac.lon,r.destino.lat,r.destino.lon);
+  const pct=Math.max(0,Math.min(100,Math.round((1-falta/Math.max(total,1))*100)));
+  const eta=kmh>200?Math.round(falta/kmh*60):null;
+  extra=`<div style="height:10px;background:#e3ecfa;border-radius:99px;margin:14px 0 8px;overflow:hidden">
+   <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#2f7bff,#12b76a);border-radius:99px"></div></div>
+   <p class="muted" style="margin:0">Já percorreu cerca de <b>${pct}%</b> do caminho · faltam ~<b>${Math.round(falta).toLocaleString('pt-BR')} km</b>${eta?` · chegada estimada em ~<b>${eta>=60?Math.floor(eta/60)+'h'+String(eta%60).padStart(2,'0'):eta+' min'}</b> (estimativa pela velocidade atual)`:''}</p>`;
+ }
+ return `<div style="display:flex;align-items:center;gap:14px;margin-top:16px;flex-wrap:wrap">
+  <div><div style="font-size:30px;font-weight:900;color:#0a1f44">${esc(r.origem.codigo||'')}</div>
+  <div class="muted">${esc(r.origem.cidade||'')}</div></div>
+  <div style="flex:1;min-width:60px;text-align:center;color:#2f7bff;font-size:24px">✈ ──────▶</div>
+  <div style="text-align:right"><div style="font-size:30px;font-weight:900;color:#0a1f44">${esc(r.destino.codigo||'')}</div>
+  <div class="muted">${esc(r.destino.cidade||'')}</div></div></div>${extra}
+  <p class="muted" style="font-size:13px;margin:10px 0 0">Rota cadastrada para este número de voo. Horários programados e portão não são informados pela fonte gratuita — confirme com a companhia.</p>`;
+}
+
 function answerCard(ac){
  const num=pretty((ac.flight||'').trim());
  const iata=(num.match(/^[A-Z][A-Z0-9]/)||[])[0];
