@@ -204,6 +204,7 @@ function answerCard(ac){
  <div class="flight-num">Voo ${esc(num)}${AIRLINE[iata]?' · '+esc(AIRLINE[iata]):''}<span class="live"><i></i>AO VIVO</span></div>
  <div class="big ${ground?'ground':'flying'}" data-live="big">${ground?'Está no solo agora':'Está voando agora'}</div>
  <div class="detail" data-live="detail">${ground?'O avião está no aeroporto, parado ou taxiando.':'Ele já decolou e está a caminho.'}</div>
+ ${rotaHtml(ac,ground,kmh)}
  <div class="facts">
  ${ground?'':`<div class="fact"><small>Altitude</small><b>${metros?metros.toLocaleString('pt-BR')+' metros':'—'}</b></div>
  <div class="fact"><small>Velocidade</small><b>${kmh?kmh.toLocaleString('pt-BR')+' km/h':'—'}</b></div>`}
