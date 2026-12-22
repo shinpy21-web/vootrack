@@ -1,0 +1,10 @@
+# VOOTRACK
+> Acompanhamento de voos comerciais em tempo real, em português claro. Grátis, sem cadastro.
+Digite o número do voo (ex.: AA958) e veja se ele está no solo ou voando agora, com mapa ao vivo,
+altitude em metros e velocidade em km/h. Dados de contribuidores adsb.lol (ODbL 1.0); mapa OpenStreetMap.
+Site informativo, não oficial: para horários e portões, consulte a companhia aérea.
+## Páginas
+- [Início](https://vootrack.vercel.app/)
+- [Sobre](https://vootrack.vercel.app/sobre.html)
+- [Privacidade](https://vootrack.vercel.app/privacidade.html)
+- [Termos](https://vootrack.vercel.app/termos.html)

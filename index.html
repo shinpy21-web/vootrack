@@ -6,7 +6,15 @@
 <title>VOOTRACK — Onde está o meu voo?</title>
 <meta name="description" content="Digite o número do voo e veja, em português claro, se ele está no solo ou voando agora. Grátis, sem cadastro.">
 <meta name="theme-color" content="#071633">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1f44'/%3E%3Cpath d='M10 38 L54 18 L40 46 L33 38 Z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23071633%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%232f7bff%22%20stroke-width%3D%224%22%20stroke-dasharray%3D%226%207%22/%3E%3Cpath%20d%3D%22M43%2015%20l7%2011%20-12%202%20z%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%225%22%20fill%3D%22%235ea0ff%22/%3E%3C/svg%3E">
+<link rel="canonical" href="https://vootrack.vercel.app/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="VOOTRACK">
+<meta property="og:title" content="VOOTRACK — Onde está o meu voo?">
+<meta property="og:description" content="Digite o número do voo e veja, em português claro, se ele está no solo ou voando agora, com mapa ao vivo. Grátis, sem cadastro.">
+<meta property="og:url" content="https://vootrack.vercel.app/"><meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary">
+<meta name="robots" content="index,follow">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"VOOTRACK","url":"https://vootrack.vercel.app/","applicationCategory":"TravelApplication","operatingSystem":"Web","inLanguage":"pt-BR","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"description":"Acompanhamento de voos comerciais em tempo real em português claro, com mapa ao vivo."}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
@@ -84,7 +92,7 @@ footer{padding:8px 18px 34px;text-align:center;color:#5a6b84;font-size:13px}
 <header>
 <div id="hero-3d" aria-hidden="true"></div>
 <div class="wrap">
-<div class="brand"><span class="mark">✈</span> VOOTRACK <small>· grátis, sem cadastro</small></div>
+<div class="brand"><svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#2f7bff" stroke-width="3" stroke-dasharray="5 6"/><path d="M44 14 l6 10 -11 2 z" fill="#fff"/><circle cx="32" cy="32" r="5" fill="#5ea0ff"/><path d="M20 44 Q32 30 44 22" stroke="#9fc6ff" stroke-width="2.5" fill="none"/></svg> VOOTRACK <small>· grátis, sem cadastro</small></div>
 <h1>Onde está<br><span>o meu voo?</span></h1>
 <p class="sub">Digite o número do voo e veja a resposta em português claro. Só isso.</p>
 <div class="search">
@@ -102,9 +110,23 @@ footer{padding:8px 18px 34px;text-align:center;color:#5a6b84;font-size:13px}
 <p class="muted" style="margin:0">Escolha um aeroporto e toque num voo para ver onde ele está.</p>
 <div class="chips" id="chips"></div>
 <div id="near"></div>
+<h2>Perguntas frequentes</h2>
+<div class="card"><b>Como acompanho um voo?</b><p class="muted">Digite o número do voo do bilhete (ex.: AA958) e aperte Buscar. Mostramos se ele está no solo ou voando, com mapa ao vivo.</p>
+<b>Por que meu voo não apareceu?</b><p class="muted">Os dados vêm de receptores voluntários. Se o avião ainda não ligou o sinal, já pousou faz tempo ou está fora da área dos receptores, ele não aparece naquele instante.</p>
+<b>É grátis? Precisa de cadastro?</b><p class="muted">É grátis e sem cadastro.</p>
+<b>Posso confiar para decidir minha viagem?</b><p class="muted">O VOOTRACK é informativo e não oficial. Para horários, portões e cancelamentos, confirme sempre com a companhia aérea.</p></div>
 </div></main>
-<footer>Dados reais ao vivo de contribuidores <a href="https://adsb.lol">adsb.lol</a> (licença ODbL 1.0).
-O avião e o globo no topo são ilustrativos. Horários e portões não são informados por esta fonte gratuita.</footer>
+<footer>Dados reais ao vivo de contribuidores <a href="https://adsb.lol">adsb.lol</a> (licença ODbL 1.0) · Mapa © OpenStreetMap.
+O avião e o globo no topo são ilustrativos. Site informativo, não oficial.<br>
+<a href="/sobre.html">Sobre</a> · <a href="/privacidade.html">Privacidade</a> · <a href="/termos.html">Termos</a> · <a href="/contato.html">Contato</a></footer>
+<div id="cookies" style="display:none;position:fixed;left:14px;right:14px;bottom:14px;z-index:50;background:#0a1f44;color:#fff;border-radius:18px;padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,.4);max-width:640px;margin:0 auto">
+<b>Cookies</b><p style="margin:6px 0 12px;color:#c9d9f7;font-size:14px">Usamos o mínimo para o site funcionar. Se exibirmos anúncios, parceiros como o Google podem usar cookies de publicidade. Veja a <a href="/privacidade.html" style="color:#9fc6ff">Política de Privacidade</a>.</p>
+<button id="ck-ok" style="background:#2f7bff;color:#fff;border:0;border-radius:12px;padding:11px 20px;font-weight:800;cursor:pointer">Aceitar</button>
+<button id="ck-no" style="background:transparent;color:#fff;border:1.5px solid #5ea0ff;border-radius:12px;padding:11px 20px;font-weight:800;cursor:pointer;margin-left:8px">Recusar</button></div>
+<script>(function(){try{if(!localStorage.getItem('vootrack-cookies'))document.getElementById('cookies').style.display='block';
+function set(v){localStorage.setItem('vootrack-cookies',v);document.getElementById('cookies').style.display='none'}
+document.getElementById('ck-ok').onclick=function(){set('aceito')};
+document.getElementById('ck-no').onclick=function(){set('recusado')};}catch(e){}})();</script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const AIRPORTS=[["GRU","Guarulhos",-23.4356,-46.4731],["CGH","Congonhas",-23.6261,-46.6564],
