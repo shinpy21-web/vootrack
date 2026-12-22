@@ -21,19 +21,37 @@ main{padding:22px 18px 40px}
 .card b{font-size:19px}.live{color:#128a4c;font-weight:800}.muted{color:#5a6b84}
 footer{padding:18px;color:#5a6b84;font-size:13px;text-align:center}
 .map{width:100%;height:auto;background:#dcebfb;border-radius:12px;margin-top:10px}
+
+header{position:relative;overflow:hidden;background:radial-gradient(900px 480px at 82% 8%,#17479e 0%,transparent 60%),linear-gradient(160deg,#071633,#0a1f44 55%,#0d2c63);border-radius:0 0 36px 36px;box-shadow:0 30px 60px rgba(7,22,51,.35)}
+#hero-3d{position:absolute;inset:0;pointer-events:none}
+#hero-3d canvas{width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s ease}
+#hero-3d.hero-3d-ready canvas,#hero-3d.hero-2d canvas{opacity:1}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(158,196,255,.28);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;color:#cfe2ff}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#2fbf71;animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(47,191,113,0)}100%{box-shadow:0 0 0 0 rgba(47,191,113,0)}}
+.logo h1{font-size:clamp(34px,6vw,54px);letter-spacing:-1.2px;line-height:1.05;background:linear-gradient(92deg,#fff 30%,#9fc6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.search{background:rgba(255,255,255,.97);border-radius:20px;padding:10px;box-shadow:0 24px 50px rgba(3,14,38,.45)}
+.search button{background:linear-gradient(135deg,#2f7bff,#1663d9);box-shadow:0 10px 24px rgba(47,123,255,.4)}
+.chips button{background:rgba(255,255,255,.08);border:1px solid rgba(158,196,255,.3);backdrop-filter:blur(8px)}
+.card{border-radius:20px;box-shadow:0 6px 24px rgba(10,31,68,.07);border-top:4px solid #2f7bff}
+.hero-note{color:#8fb0e4;font-size:12.5px;margin-top:16px}
+@media (prefers-reduced-motion:reduce){.live-dot{animation:none}#hero-3d canvas{transition:none}}
 </style>
 </head>
 <body>
-<header><div class="wrap">
+<header><div id="hero-3d" aria-hidden="true"></div><div class="wrap" style="position:relative;z-index:2">
 <div class="logo">
 <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#5ea2ff" stroke-width="3"/><path d="M10 30 Q24 12 38 18" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 4"/><circle cx="38" cy="18" r="4" fill="#2fbf71"/></svg>
-<div><h1>VOOTRACK</h1><p>Encontre um voo e acompanhe a viagem — grátis, sem cadastro.</p></div>
+<div><p class="eyebrow"><span class="live-dot"></span> Voos ao vivo · grátis · sem cadastro</p>
+<h1>Encontre um voo.<br>Acompanhe a viagem.</h1>
+<p>Posição real, altitude e velocidade em tempo real.</p></div>
 </div>
 <div class="search">
 <input id="q" placeholder="Número do voo ao vivo: ex. GLO1287, TAM8084, AZU4000" aria-label="Número do voo">
 <button id="b">Buscar</button>
 </div>
 <div class="chips" id="chips"></div>
+<p class="hero-note">O avião e o globo são ilustrativos. Os dados reais aparecem no painel abaixo, direto da fonte.</p>
 </div></header>
 <main><div class="wrap"><div id="out">Carregando aviões reais perto de Guarulhos (GRU)…</div></div></main>
 <footer>Posição ao vivo: dados de contribuidores <a href="https://adsb.lol">adsb.lol</a>, licença ODbL 1.0.
@@ -84,6 +102,254 @@ for(const [code,name,lat,lon] of AIRPORTS){
  btn.onclick=()=>near(code,name,lat,lon); chips.appendChild(btn);
 }
 near(...AIRPORTS[0]);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script>if(window.gsap&&!matchMedia("(prefers-reduced-motion: reduce)").matches){gsap.from(".logo > div > *",{y:26,opacity:0,duration:.9,stagger:.1,ease:"power3.out"});gsap.from(".search",{y:34,opacity:0,duration:1,delay:.25,ease:"power3.out"});gsap.from(".chips button",{y:16,opacity:0,duration:.7,delay:.5,stagger:.06,ease:"power3.out"});}</script>
+<script>
+/* VOOTRACK — cena 3D decorativa (avião + globo + rotas luminosas).
+   IMPORTANTE: isto é só visual/ilustrativo. Nenhum dado operacional sai daqui:
+   os voos reais vêm da API (adsb.lol) e ficam no painel abaixo.
+   Performance: Three.js via CDN só quando o hero está visível, DPR limitado,
+   pausa fora da tela, respeita prefers-reduced-motion e economia de dados,
+   com alternativa 2D em canvas se WebGL/CDN falhar. Sem dependência instalada. */
+(function () {
+  "use strict";
+  var host = document.getElementById("hero-3d");
+  if (!host) return;
+  var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var saveData = navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ""));
+  var mobile = Math.min(innerWidth, innerHeight) < 640;
+
+  function fallback2D() {
+    host.classList.add("hero-2d");
+    var c = document.createElement("canvas");
+    c.setAttribute("aria-hidden", "true");
+    host.appendChild(c);
+    var ctx = c.getContext("2d"), t = 0, raf = 0, visible = true;
+    function size() { c.width = host.clientWidth * 1.5; c.height = host.clientHeight * 1.5; }
+    size(); addEventListener("resize", size);
+    var routes = [[.12, .72, .5, .3], [.5, .3, .86, .55], [.2, .4, .78, .22], [.35, .8, .9, .35]];
+    function draw() {
+      var w = c.width, h = c.height; ctx.clearRect(0, 0, w, h);
+      // globo 2D
+      var gx = w * .72, gy = h * .52, r = Math.min(w, h) * .34;
+      var g = ctx.createRadialGradient(gx - r * .4, gy - r * .4, r * .1, gx, gy, r);
+      g.addColorStop(0, "#2b6fe0"); g.addColorStop(1, "#0a1f44");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, r, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(125,179,255,.35)"; ctx.lineWidth = 1.2;
+      for (var i = -2; i <= 2; i++) {
+        ctx.beginPath(); ctx.ellipse(gx, gy, r * Math.abs(Math.cos(i * .55)) || 4, r, 0, 0, 7); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(gx, gy + i * r * .32, r, r * .18, 0, 0, 7); ctx.stroke();
+      }
+      routes.forEach(function (rt, i) {
+        var x1 = rt[0] * w, y1 = rt[1] * h, x2 = rt[2] * w, y2 = rt[3] * h;
+        var mx = (x1 + x2) / 2, my = Math.min(y1, y2) - h * .22;
+        ctx.strokeStyle = "rgba(94,162,255,.75)"; ctx.lineWidth = 2; ctx.setLineDash([6, 7]);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke(); ctx.setLineDash([]);
+        var p = ((t * .00012) + i * .27) % 1, q = 1 - p;
+        var px = q * q * x1 + 2 * q * p * mx + p * p * x2;
+        var py = q * q * y1 + 2 * q * p * my + p * p * y2;
+        ctx.fillStyle = "#fff"; ctx.shadowColor = "#5ea2ff"; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.arc(px, py, 4, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+      });
+      if (!reduced && visible) { t += 16; raf = requestAnimationFrame(draw); }
+    }
+    new IntersectionObserver(function (e) {
+      visible = e[0].isIntersecting;
+      if (visible && !reduced) { cancelAnimationFrame(raf); draw(); }
+    }).observe(host);
+    draw();
+  }
+
+  if (saveData || !window.WebGLRenderingContext) { fallback2D(); return; }
+
+  var started = false;
+  new IntersectionObserver(function (entries, obs) {
+    if (!entries[0].isIntersecting || started) return;
+    started = true; obs.disconnect();
+    import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js")
+      .then(function (THREE) { scene3D(THREE); })
+      .catch(fallback2D);
+  }, { rootMargin: "120px" }).observe(host);
+
+  function scene3D(THREE) {
+    var renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: !mobile, alpha: true, powerPreference: "low-power" });
+    } catch (e) { fallback2D(); return; }
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.5 : 1.75));
+    renderer.domElement.setAttribute("aria-hidden", "true");
+    host.appendChild(renderer.domElement);
+
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(42, 1, .1, 100);
+    camera.position.set(0, 1.1, 11.5);
+
+    scene.add(new THREE.AmbientLight(0x8fb8ff, .85));
+    var key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(5, 6, 6); scene.add(key);
+    var rim = new THREE.PointLight(0x2f7bff, 60, 30); rim.position.set(-6, 2, 3); scene.add(rim);
+
+    /* ---- Globo pontilhado + atmosfera ---- */
+    var globe = new THREE.Group(); globe.position.set(2.55, -.15, -1.2); scene.add(globe);
+    var R = 2.35, seg = mobile ? 36 : 56;
+    var core = new THREE.Mesh(
+      new THREE.SphereGeometry(R * .985, seg, seg),
+      new THREE.MeshStandardMaterial({ color: 0x0d2c63, roughness: .55, metalness: .15, transparent: true, opacity: .92 }));
+    globe.add(core);
+    // pontos da superfície (continentes sugeridos por ruído determinístico)
+    var pts = [], N = mobile ? 1400 : 2600;
+    for (var i = 0; i < N; i++) {
+      var y = 1 - (i / (N - 1)) * 2, rad = Math.sqrt(1 - y * y), th = i * 2.39996;
+      var x = Math.cos(th) * rad, z = Math.sin(th) * rad;
+      var land = Math.sin(x * 4.1 + y * 2.3) + Math.cos(z * 3.7 - y * 3.1) + Math.sin((x + z) * 2.2);
+      if (land > .55) pts.push(x * R, y * R, z * R);
+    }
+    var pg = new THREE.BufferGeometry();
+    pg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    globe.add(new THREE.Points(pg, new THREE.PointsMaterial({
+      color: 0x7db3ff, size: .035, transparent: true, opacity: .85, depthWrite: false })));
+    var atmo = new THREE.Mesh(
+      new THREE.SphereGeometry(R * 1.09, seg, seg),
+      new THREE.ShaderMaterial({
+        vertexShader: "varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+        fragmentShader: "varying vec3 vN;void main(){float i=pow(.72-dot(vN,vec3(0.,0.,1.)),2.6);gl_FragColor=vec4(.25,.55,1.,1.)*i;}",
+        blending: THREE.AdditiveBlending, side: THREE.BackSide, transparent: true, depthWrite: false }));
+    globe.add(atmo);
+
+    /* ---- Rotas luminosas decorativas sobre o globo ---- */
+    function ll(lat, lon, r) {
+      var phi = (90 - lat) * Math.PI / 180, th = (lon + 180) * Math.PI / 180;
+      return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(th), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(th));
+    }
+    var cities = [[-23.4, -46.5], [25.8, -80.3], [38.8, -9.1], [40.6, -73.8], [-15.9, -47.9], [51.5, -.1], [35.6, 139.7], [-33.9, 151.2]];
+    var pulses = [];
+    [[0, 1], [0, 2], [1, 3], [2, 5], [3, 5], [0, 4], [5, 6], [6, 7]].forEach(function (pair, idx) {
+      var a = ll(cities[pair[0]][0], cities[pair[0]][1], R), b = ll(cities[pair[1]][0], cities[pair[1]][1], R);
+      var mid = a.clone().add(b).multiplyScalar(.5).normalize().multiplyScalar(R * (1.22 + a.distanceTo(b) * .07));
+      var curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+      var line = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(curve.getPoints(48)),
+        new THREE.LineBasicMaterial({ color: 0x5ea2ff, transparent: true, opacity: .65 }));
+      globe.add(line);
+      [a, b].forEach(function (p) {
+        var dot = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        dot.position.copy(p); globe.add(dot);
+      });
+      var pulse = new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 10),
+        new THREE.MeshBasicMaterial({ color: 0x9fd0ff }));
+      globe.add(pulse);
+      pulses.push({ curve: curve, mesh: pulse, off: idx * .17 });
+    });
+
+    /* ---- Avião comercial low-poly (procedural, sem modelo externo) ---- */
+    var plane = new THREE.Group();
+    var white = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: .28, metalness: .35 });
+    var blue = new THREE.MeshStandardMaterial({ color: 0x1663d9, roughness: .35, metalness: .3 });
+    var dark = new THREE.MeshStandardMaterial({ color: 0x0a1f44, roughness: .4, metalness: .4 });
+    var body = new THREE.Mesh(new THREE.CapsuleGeometry(.34, 2.6, 6, 18), white);
+    body.rotation.z = Math.PI / 2; plane.add(body);
+    var stripe = new THREE.Mesh(new THREE.CapsuleGeometry(.345, 2.45, 4, 18), blue);
+    stripe.rotation.z = Math.PI / 2; stripe.scale.set(1, .32, 1); stripe.position.y = -.05; plane.add(stripe);
+    var cockpit = new THREE.Mesh(new THREE.SphereGeometry(.3, 18, 12), dark);
+    cockpit.scale.set(1.15, .62, .9); cockpit.position.set(1.42, .14, 0); plane.add(cockpit);
+    function wing(sign, len, chord, sweep) {
+      var shape = new THREE.Shape();
+      shape.moveTo(0, 0); shape.lineTo(-sweep, sign * len); shape.lineTo(-sweep - chord * .55, sign * len); shape.lineTo(-chord, 0); shape.closePath();
+      var geo = new THREE.ExtrudeGeometry(shape, { depth: .055, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 1 });
+      var m = new THREE.Mesh(geo, white);
+      m.rotation.x = Math.PI / 2; m.position.y = .03;
+      return m;
+    }
+    var w1 = wing(1, 1.85, .85, .95); w1.position.set(.25, -.08, 0); plane.add(w1);
+    var w2 = wing(-1, 1.85, .85, .95); w2.position.set(.25, -.08, 0); plane.add(w2);
+    var t1 = wing(1, .72, .42, .4); t1.position.set(-1.55, .12, 0); plane.add(t1);
+    var t2 = wing(-1, .72, .42, .4); t2.position.set(-1.55, .12, 0); plane.add(t2);
+    var finShape = new THREE.Shape();
+    finShape.moveTo(0, 0); finShape.lineTo(-.55, .78); finShape.lineTo(-.92, .78); finShape.lineTo(-.72, 0); finShape.closePath();
+    var fin = new THREE.Mesh(new THREE.ExtrudeGeometry(finShape, { depth: .06, bevelEnabled: false }), blue);
+    fin.position.set(-1.25, .22, -.03); plane.add(fin);
+    [-.95, .95].forEach(function (z) {
+      var eng = new THREE.Mesh(new THREE.CylinderGeometry(.17, .15, .62, 16), dark);
+      eng.rotation.z = Math.PI / 2; eng.position.set(.28, -.34, z); plane.add(eng);
+      var lip = new THREE.Mesh(new THREE.TorusGeometry(.155, .035, 8, 18), blue);
+      lip.rotation.y = Math.PI / 2; lip.position.set(.59, -.34, z); plane.add(lip);
+    });
+    // janelas luminosas
+    var winGeo = new THREE.BufferGeometry(), winPts = [];
+    for (var wx = -1.15; wx <= 1.15; wx += .19) { winPts.push(wx, .13, .335, wx, .13, -.335); }
+    winGeo.setAttribute("position", new THREE.Float32BufferAttribute(winPts, 3));
+    plane.add(new THREE.Points(winGeo, new THREE.PointsMaterial({ color: 0xbfe0ff, size: .055 })));
+    plane.position.set(-2.35, .55, .6);
+    plane.rotation.set(.08, -.5, .1);
+    scene.add(plane);
+
+    // estrelas/partículas de profundidade
+    var starPts = [];
+    for (var s = 0; s < (mobile ? 180 : 380); s++) {
+      starPts.push((Math.random() - .5) * 22, (Math.random() - .5) * 11, -4 - Math.random() * 6);
+    }
+    var sg = new THREE.BufferGeometry();
+    sg.setAttribute("position", new THREE.Float32BufferAttribute(starPts, 3));
+    scene.add(new THREE.Points(sg, new THREE.PointsMaterial({
+      color: 0x9fc6ff, size: .045, transparent: true, opacity: .7, depthWrite: false })));
+
+    var mx = 0, my = 0;
+    host.addEventListener("pointermove", function (e) {
+      var r = host.getBoundingClientRect();
+      mx = ((e.clientX - r.left) / r.width - .5) * 2;
+      my = ((e.clientY - r.top) / r.height - .5) * 2;
+    }, { passive: true });
+
+    function resize() {
+      var w = host.clientWidth, h = host.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.position.z = w < 640 ? 14.5 : 11.5;
+      globe.position.x = w < 640 ? 1.15 : 2.55;
+      plane.position.x = w < 640 ? -1.15 : -2.35;
+      camera.updateProjectionMatrix();
+    }
+    resize(); addEventListener("resize", resize);
+
+    var visible = true, raf = 0;
+    new IntersectionObserver(function (e) {
+      visible = e[0].isIntersecting;
+      if (visible && !reduced) loop();
+    }).observe(host);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && visible && !reduced) loop();
+    });
+
+    var clock = new THREE.Clock();
+    function frame() {
+      var t = clock.getElapsedTime();
+      globe.rotation.y = t * .055;
+      globe.rotation.x = .12 + Math.sin(t * .18) * .03;
+      pulses.forEach(function (p) {
+        p.mesh.position.copy(p.curve.getPoint((t * .07 + p.off) % 1));
+      });
+      // voo cinematográfico suave: flutuação + leve inclinação, sem distrair da busca
+      plane.position.y = .55 + Math.sin(t * .7) * .14;
+      plane.rotation.z = .1 + Math.sin(t * .5) * .045;
+      plane.rotation.x = .08 + Math.sin(t * .42) * .03;
+      camera.position.x += ((mx * .7) - camera.position.x) * .035;
+      camera.position.y += ((1.1 - my * .45) - camera.position.y) * .035;
+      camera.lookAt(0, 0, 0);
+      renderer.render(scene, camera);
+    }
+    function loop() {
+      cancelAnimationFrame(raf);
+      if (!visible || document.hidden) return;
+      frame();
+      raf = requestAnimationFrame(loop);
+    }
+    host.classList.add("hero-3d-ready");
+    if (reduced) { frame(); } else { loop(); }
+  }
+})();
+
 </script>
 </body>
 </html>
