@@ -57,6 +57,8 @@ main{padding:26px 18px 44px}
  box-shadow:0 10px 26px rgba(10,61,145,.55)}
 .plane-icon svg{width:24px;height:24px;fill:#fff}
 .leaflet-container{font-family:Inter,system-ui,sans-serif;background:#0a1f44}
+/* mapa escuro premium a partir dos tiles gratuitos do OpenStreetMap */
+.leaflet-tile-pane{filter:invert(92%) hue-rotate(185deg) brightness(.92) contrast(.92) saturate(.75)}
 .card{transition:transform .25s ease,box-shadow .25s ease}
 .answer{animation:rise .5s cubic-bezier(.2,.8,.2,1)}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -184,8 +186,8 @@ function drawMap(ac){
  if(liveMap){liveMap.remove();liveMap=null}
  liveMap=L.map(el,{scrollWheelZoom:false,attributionControl:true})
    .setView([ac.lat,ac.lon],ac.alt_baro==='ground'?13:7);
- L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
-   attribution:'© OpenStreetMap © CARTO',maxZoom:18}).addTo(liveMap);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+   attribution:'© OpenStreetMap',maxZoom:18}).addTo(liveMap);
  trailPts=[[ac.lat,ac.lon]];
  liveTrail=L.polyline(trailPts,{color:'#2f7bff',weight:3,opacity:.85}).addTo(liveMap);
  liveMarker=L.marker([ac.lat,ac.lon],{icon:planeIcon(ac.track??ac.true_heading)}).addTo(liveMap);
