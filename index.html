@@ -85,6 +85,18 @@ h2{font-size:22px;letter-spacing:-.4px;margin:26px 0 4px;color:#0a1f44}
 .retry{background:#1663d9;color:#fff;border:0;border-radius:14px;padding:13px 22px;font-weight:800;font-size:16px;cursor:pointer}
 .share{margin-top:16px;background:#eaf2ff;color:#1663d9;border:1.5px solid #bcd4fb;border-radius:14px;padding:12px 20px;font-weight:800;font-size:16px;cursor:pointer}
 .share:active{transform:scale(.97)}
+.share.wa{background:#e7f7ee;color:#0e7a45;border-color:#a9dfc0}
+.share.fav.on{background:#fff4d6;color:#9a6a12;border-color:#f0d48a}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.mapwrap{position:relative}
+.maptools{position:absolute;top:10px;right:10px;z-index:600;display:flex;gap:6px}
+.maptools button{background:rgba(10,31,68,.88);color:#fff;border:1px solid rgba(158,196,255,.5);border-radius:10px;padding:8px 12px;font-weight:800;cursor:pointer;font-size:13px}
+.maplegend{font-size:13px;color:#5a6b84;margin-top:8px}
+.saved{margin-top:12px;color:#9fc6ff;font-size:14px}
+.saved button{background:rgba(255,255,255,.09);border:1px solid rgba(158,196,255,.35);color:#fff;border-radius:999px;padding:7px 14px;font-weight:700;cursor:pointer;margin:4px 0 0 6px}
+.filterbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.filterbar button{background:#fff;border:1.5px solid #d7e2f2;color:#0a1f44;border-radius:999px;padding:8px 15px;font-weight:800;cursor:pointer}
+.filterbar button.on{background:#1663d9;color:#fff;border-color:#1663d9}
 footer{padding:8px 18px 34px;text-align:center;color:#5a6b84;font-size:13px}
 @media (prefers-reduced-motion:reduce){#hero-3d canvas{transition:none}.search button{transition:none}}
 </style>
@@ -103,6 +115,7 @@ footer{padding:8px 18px 34px;text-align:center;color:#5a6b84;font-size:13px}
 <button id="b">Buscar</button>
 </div>
 <div class="examples" id="examples">Procurando um voo ao vivo pra você testar…</div>
+<div class="saved" id="saved"></div>
 </div>
 </header>
 <main><div class="wrap">
@@ -146,6 +159,28 @@ const MODEL={B772:"Boeing 777-200",B77W:"Boeing 777-300ER",B788:"Boeing 787-8",B
 const out=document.getElementById('out'), near=document.getElementById('near');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function pretty(cs){for(const[i,c]of Object.entries(CALLSIGN))if(cs.startsWith(c)&&/^\d/.test(cs.slice(c.length)))return i+cs.slice(c.length);return cs}
+function bussola(deg){if(typeof deg!=='number')return null;const dirs=['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'];return dirs[Math.round(((deg%360)+360)%360/45)%8]}
+function subida(ac){const r=(typeof ac.baro_rate==='number'?ac.baro_rate:(typeof ac.geom_rate==='number'?ac.geom_rate:null));if(r===null)return null;if(r>250)return 'Subindo ↑';if(r<-250)return 'Descendo ↓';return 'Nivelado →'}
+function vistoHa(ac){const v=(typeof ac.seen_pos==='number'?ac.seen_pos:(typeof ac.seen==='number'?ac.seen:null));if(v===null)return 'agora';if(v<5)return 'agora';if(v<90)return 'há '+Math.round(v)+' s';return 'há '+Math.round(v/60)+' min'}
+/* Favoritos e recentes: guardados só neste navegador, sem cadastro */
+function savedList(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}}
+function savedSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function renderSaved(){
+ const box=document.getElementById('saved');if(!box)return;
+ const fav=savedList('vootrack-fav'),rec=savedList('vootrack-rec').filter(n=>!fav.includes(n));
+ if(!fav.length&&!rec.length){box.innerHTML='';return}
+ box.innerHTML=(fav.length?'⭐ Favoritos: '+fav.map(n=>`<button data-saved="${esc(n)}">${esc(n)}</button>`).join(''):'')
+  +(rec.length?(fav.length?'<br>':'')+'Recentes: '+rec.map(n=>`<button data-saved="${esc(n)}">${esc(n)}</button>`).join(''):'');
+ box.querySelectorAll('[data-saved]').forEach(b=>b.onclick=()=>search(b.dataset.saved));
+}
+function saveRecent(num){if(!num)return;const r=savedList('vootrack-rec').filter(n=>n!==num);r.unshift(num);savedSet('vootrack-rec',r.slice(0,5));renderSaved()}
+function toggleFav(btn){
+ const q=document.getElementById('q').value.trim().toUpperCase().replace(/[\s-]/g,'');if(!q)return;
+ let f=savedList('vootrack-fav');
+ if(f.includes(q)){f=f.filter(n=>n!==q);btn.textContent='⭐ Favoritar';btn.classList.remove('on')}
+ else{f.unshift(q);btn.textContent='⭐ Favoritado';btn.classList.add('on')}
+ savedSet('vootrack-fav',f.slice(0,8));renderSaved();
+}
 async function getJSON(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status);return r.json()}
 /* 1º tenta o nosso mini-servidor (sem bloqueio); se não existir, tenta direto */
 async function fetchFlight(q){
@@ -195,8 +230,12 @@ function answerCard(ac){
  const ground=ac.alt_baro==='ground';
  const kmh=ac.gs?Math.round(ac.gs*1.852):0;
  const metros=typeof ac.alt_baro==='number'?Math.round(ac.alt_baro*.3048):null;
+ const dir=bussola(ac.track??ac.true_heading), vert=ground?null:subida(ac);
+ const isFav=savedList('vootrack-fav').includes(document.getElementById('q').value.trim().toUpperCase().replace(/[\s-]/g,''));
  const map=(typeof ac.lat==='number')
-  ? '<div class="map" id="mapa-voo" role="img" aria-label="Mapa ao vivo de onde o avião está"></div>'
+  ? '<div class="mapwrap"><div class="map" id="mapa-voo" role="img" aria-label="Mapa ao vivo de onde o avião está"></div>'
+    +'<div class="maptools"><button onclick="mapFull()" aria-label="Mapa em tela cheia">⛶ Tela cheia</button></div></div>'
+    +'<p class="maplegend">✈ avião = onde ele está agora · linha azul = caminho desde que você abriu esta página · atualiza sozinho a cada 20 s.</p>'
   : '';
  return `<div class="card answer">
  <div class="flight-num">Voo ${esc(num)}${AIRLINE[iata]?' · '+esc(AIRLINE[iata]):''}<span class="live"><i></i>AO VIVO</span></div>
@@ -204,11 +243,15 @@ function answerCard(ac){
  <div class="detail" data-live="detail">${ground?'O avião está no aeroporto, parado ou taxiando.':'Ele já decolou e está a caminho.'}</div>
  ${rotaHtml(ac,ground,kmh)}
  <div class="facts">
- ${ground?'':`<div class="fact"><small>Altitude</small><b>${metros?metros.toLocaleString('pt-BR')+' metros':'—'}</b></div>
- <div class="fact"><small>Velocidade</small><b>${kmh?kmh.toLocaleString('pt-BR')+' km/h':'—'}</b></div>`}
- <div class="fact"><small>Avião</small><b>${esc(MODEL[ac.t]||ac.t||'Não informado')}</b></div>
- <div class="fact"><small>Atualizado</small><b>agora</b></div>
- </div><button class="share" onclick="copyLink(this)">🔗 Copiar link deste voo</button>${map}</div>`;
+ ${ground?'':`<div class="fact"><small>Altitude</small><b data-fact="alt">${metros?metros.toLocaleString('pt-BR')+' metros':'—'}</b></div>
+ <div class="fact"><small>Velocidade</small><b data-fact="vel">${kmh?kmh.toLocaleString('pt-BR')+' km/h':'—'}</b></div>
+ ${dir?`<div class="fact"><small>Direção</small><b data-fact="dir">Rumo ao ${dir}</b></div>`:''}
+ ${vert?`<div class="fact"><small>Subindo ou descendo?</small><b data-fact="vert">${vert}</b></div>`:''}`}
+ <div class="fact"><small>Avião</small><b>${esc(MODEL[ac.t]||ac.t||'Não informado')}${ac.r?' · '+esc(ac.r):''}</b></div>
+ <div class="fact"><small>Posição atualizada</small><b data-fact="seen">${vistoHa(ac)}</b></div>
+ </div><div class="actions"><button class="share" onclick="copyLink(this)">🔗 Copiar link</button>
+ <button class="share wa" onclick="shareWhats()">💬 Mandar no WhatsApp</button>
+ <button class="share fav${isFav?' on':''}" onclick="toggleFav(this)">${isFav?'⭐ Favoritado':'⭐ Favoritar'}</button></div>${map}</div>`;
 }
 function flightURL(q){return location.origin+location.pathname+'?voo='+encodeURIComponent(q)}
 async function copyLink(btn){
@@ -218,6 +261,18 @@ async function copyLink(btn){
  catch(e){prompt('Copie o link deste voo:',url)}
  setTimeout(()=>btn.textContent='🔗 Copiar link deste voo',2500);
 }
+function shareWhats(){
+ const q=document.getElementById('q').value.trim().toUpperCase().replace(/[\s-]/g,'');
+ const txt='Olha onde está o voo '+q+' ao vivo: '+flightURL(q);
+ window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');
+}
+function mapFull(){
+ const el=document.querySelector('.mapwrap');if(!el)return;
+ if(document.fullscreenElement)document.exitFullscreen();
+ else if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});
+ setTimeout(()=>liveMap&&liveMap.invalidateSize(),350);
+}
+document.addEventListener('fullscreenchange',()=>setTimeout(()=>liveMap&&liveMap.invalidateSize(),200));
 async function search(qArg){
  const q=(qArg||document.getElementById('q').value).trim().toUpperCase().replace(/[\s-]/g,'');
  if(qArg)document.getElementById('q').value=q;
@@ -237,6 +292,7 @@ async function search(qArg){
   <p class="muted">Confira o número no bilhete e tente de novo em alguns minutos — ou escolha um aeroporto abaixo.</p>
   <button class="retry" onclick="search('${esc(q)}')">Tentar de novo</button></div>`;return;
  }
+ saveRecent(pretty((list[0].flight||'').trim())||q);
  out.innerHTML=list.map(answerCard).join('');
  startLive(q,list[0]);
 }
@@ -274,13 +330,14 @@ function startLive(q,first){
   const big=out.querySelector('[data-live="big"]'), det=out.querySelector('[data-live="detail"]');
   if(big){big.textContent=ground?'Está no solo agora':'Está voando agora';big.className='big '+(ground?'ground':'flying')}
   if(det)det.textContent=ground?'O avião está no aeroporto, parado ou taxiando.':'Ele já decolou e está a caminho.';
-  const facts=out.querySelector('.facts');
-  if(facts&&!ground){
+  if(!ground){
    const kmh=ac.gs?Math.round(ac.gs*1.852):0;
    const metros=typeof ac.alt_baro==='number'?Math.round(ac.alt_baro*.3048):null;
-   const vals=facts.querySelectorAll('.fact b');
-   if(vals.length>=4){vals[0].textContent=metros?metros.toLocaleString('pt-BR')+' metros':'—';
-    vals[1].textContent=kmh?kmh.toLocaleString('pt-BR')+' km/h':'—';}
+   const set=(k,v)=>{const el=out.querySelector('[data-fact="'+k+'"]');if(el&&v)el.textContent=v};
+   set('alt',metros?metros.toLocaleString('pt-BR')+' metros':'—');
+   set('vel',kmh?kmh.toLocaleString('pt-BR')+' km/h':'—');
+   const d=bussola(ac.track??ac.true_heading); if(d)set('dir','Rumo ao '+d);
+   set('vert',subida(ac)); set('seen',vistoHa(ac));
   }
   if(liveMap&&liveMarker&&typeof ac.lat==='number'){
    const pos=[ac.lat,ac.lon], last=trailPts[trailPts.length-1];
@@ -301,12 +358,26 @@ async function loadNear(code,name,lat,lon,btn){
  const list=await fetchNear(lat,lon);
  if(list===null){near.innerHTML='<div class="card"><b>A fonte de dados não respondeu.</b><p class="muted" style="margin:6px 0 0">Espere alguns segundos e toque no aeroporto de novo.</p></div>';return}
  if(!list.length){near.innerHTML='<div class="card">Nenhum avião identificado em '+esc(name)+' neste instante.</div>';return}
- near.innerHTML=list.slice(0,15).map(ac=>{
-  const num=pretty((ac.flight||'').trim()),ground=ac.alt_baro==='ground';
-  return `<button class="row" onclick="search('${esc(num)}')">
-   <span><b>${esc(num)}</b><br><span class="muted">${esc(MODEL[ac.t]||ac.t||'')}</span></span>
-   <span class="st ${ground?'ground':'flying'}">${ground?'No solo':'Voando'}</span></button>`;
- }).join('');
+ const renderRows=f=>{
+  const rows=list.filter(ac=>f==='todos'||(f==='solo')===(ac.alt_baro==='ground')).slice(0,15);
+  near.querySelector('.rows').innerHTML=rows.length?rows.map(ac=>{
+   const num=pretty((ac.flight||'').trim()),ground=ac.alt_baro==='ground';
+   const km=(typeof ac.lat==='number')?Math.round(distKm(lat,lon,ac.lat,ac.lon)):null;
+   const metros=typeof ac.alt_baro==='number'?Math.round(ac.alt_baro*.3048):null;
+   const kmh=ac.gs?Math.round(ac.gs*1.852):0;
+   const det=[MODEL[ac.t]||ac.t||'',km!==null?'a ~'+km+' km do aeroporto':'',
+     (!ground&&metros)?metros.toLocaleString('pt-BR')+' m':'',(!ground&&kmh)?kmh+' km/h':''].filter(Boolean).join(' · ');
+   return `<button class="row" onclick="search('${esc(num)}')">
+    <span><b>${esc(num)}</b><br><span class="muted">${esc(det)}</span></span>
+    <span class="st ${ground?'ground':'flying'}">${ground?'No solo':'Voando'}</span></button>`;
+  }).join(''):'<div class="card">Nenhum avião assim em '+esc(name)+' neste instante.</div>';
+ };
+ near.innerHTML='<div class="filterbar"><button data-f="todos" class="on">Todos</button>'
+  +'<button data-f="voando">✈ Voando</button><button data-f="solo">No solo</button></div><div class="rows"></div>';
+ near.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
+  near.querySelectorAll('[data-f]').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');renderRows(b.dataset.f);});
+ renderRows('todos');
 }
 document.getElementById('b').onclick=()=>search();
 const _vooInicial=new URLSearchParams(location.search).get('voo');
@@ -327,6 +398,7 @@ async function loadExamples(){
  box.innerHTML='Voando agora, toque pra ver: '+nums.map(n=>`<button data-ex="${esc(n)}">${esc(n)}</button>`).join('');
  box.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>search(b.dataset.ex));
 }
+renderSaved();
 loadExamples();
 const chips=document.getElementById('chips');
 AIRPORTS.forEach(([code,name,lat,lon],i)=>{
