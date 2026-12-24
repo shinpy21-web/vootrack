@@ -102,15 +102,13 @@ footer{padding:8px 18px 34px;text-align:center;color:#5a6b84;font-size:13px}
 <input id="q" placeholder="Ex.: AA958" aria-label="Número do voo" autocomplete="off">
 <button id="b">Buscar</button>
 </div>
-<div class="examples">Experimente:
-<button data-ex="AA958">AA958</button><button data-ex="LA8084">LA8084</button><button data-ex="G31287">G31287</button>
-</div>
+<div class="examples" id="examples">Procurando um voo ao vivo pra você testar…</div>
 </div>
 </header>
 <main><div class="wrap">
 <div id="out"></div>
-<h2>Aviões num aeroporto agora</h2>
-<p class="muted" style="margin:0">Escolha um aeroporto e toque num voo para ver onde ele está.</p>
+<h2>Aviões próximos a um aeroporto agora</h2>
+<p class="muted" style="margin:0">Escolha um aeroporto e toque num voo para ver onde ele está. São aviões chegando, saindo ou passando perto dele neste instante.</p>
 <div class="chips" id="chips"></div>
 <div id="near"></div>
 <h2>Perguntas frequentes</h2>
@@ -314,7 +312,22 @@ document.getElementById('b').onclick=()=>search();
 const _vooInicial=new URLSearchParams(location.search).get('voo');
 if(_vooInicial)search(_vooInicial);
 document.getElementById('q').onkeydown=e=>{if(e.key==='Enter')search()};
-document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>search(b.dataset.ex));
+/* Exemplos sempre ao vivo: voo fixo fora do ar caía em "não achei" e quebrava a primeira impressão */
+async function loadExamples(){
+ const box=document.getElementById('examples');
+ const list=await fetchNear(AIRPORTS[0][2],AIRPORTS[0][3]);
+ const seen=new Set(),nums=[];
+ for(const ac of (list||[])){
+  const num=pretty((ac.flight||'').trim());
+  if(!num||seen.has(num)||ac.alt_baro==='ground')continue;
+  seen.add(num);nums.push(num);
+  if(nums.length===3)break;
+ }
+ if(!nums.length){box.textContent='Digite o número do seu voo — ou escolha um aeroporto abaixo pra ver aviões ao vivo.';return}
+ box.innerHTML='Voando agora, toque pra ver: '+nums.map(n=>`<button data-ex="${esc(n)}">${esc(n)}</button>`).join('');
+ box.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>search(b.dataset.ex));
+}
+loadExamples();
 const chips=document.getElementById('chips');
 AIRPORTS.forEach(([code,name,lat,lon],i)=>{
  const btn=document.createElement('button');
