@@ -97,7 +97,7 @@ footer a{color:#4b5563}
 <h1>Onde está <span>o meu voo?</span></h1>
 <p class="sub">Digite o número do voo e veja a resposta em português claro. Só isso.</p>
 <div class="search">
-<input id="q" placeholder="Ex.: AA958" aria-label="Número do voo" autocomplete="off">
+<input id="q" placeholder="Digite o número do voo" aria-label="Número do voo" autocomplete="off">
 <button id="b">Buscar</button>
 </div>
 <div class="examples" id="examples">Procurando um voo ao vivo pra você testar…</div>
@@ -111,7 +111,7 @@ footer a{color:#4b5563}
 <div class="chips" id="chips"></div>
 <div id="near"></div>
 <h2>Perguntas frequentes</h2>
-<div class="card"><b>Como acompanho um voo?</b><p class="muted">Digite o número do voo do bilhete (ex.: AA958) e aperte Buscar. Mostramos se ele está no solo ou voando, com mapa ao vivo.</p>
+<div class="card"><b>Como acompanho um voo?</b><p class="muted">Digite o número do voo do bilhete (letras e números juntos) e aperte Buscar. Ou toque num voo da lista “Voando agora”, que só mostra avião no ar neste instante. Mostramos se ele está no solo ou voando, com mapa ao vivo.</p>
 <b>Por que meu voo não apareceu?</b><p class="muted">Os dados vêm de receptores voluntários. Se o avião ainda não ligou o sinal, já pousou faz tempo ou está fora da área dos receptores, ele não aparece naquele instante.</p>
 <b>É grátis? Precisa de cadastro?</b><p class="muted">É grátis e sem cadastro.</p>
 <b>Posso confiar para decidir minha viagem?</b><p class="muted">O VOOTRACK é informativo e não oficial. Para horários, portões e cancelamentos, confirme sempre com a companhia aérea.</p></div>
@@ -147,7 +147,9 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 function pretty(cs){for(const[i,c]of Object.entries(CALLSIGN))if(cs.startsWith(c)&&/^\d/.test(cs.slice(c.length)))return i+cs.slice(c.length);return cs}
 function bussola(deg){if(typeof deg!=='number')return null;const dirs=['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'];return dirs[Math.round(((deg%360)+360)%360/45)%8]}
 function subida(ac){const r=(typeof ac.baro_rate==='number'?ac.baro_rate:(typeof ac.geom_rate==='number'?ac.geom_rate:null));if(r===null)return null;if(r>250)return 'Subindo ↑';if(r<-250)return 'Descendo ↓';return 'Nivelado →'}
-function vistoHa(ac){const v=(typeof ac.seen_pos==='number'?ac.seen_pos:(typeof ac.seen==='number'?ac.seen:null));if(v===null)return 'agora';if(v<5)return 'agora';if(v<90)return 'há '+Math.round(v)+' s';return 'há '+Math.round(v/60)+' min'}
+function vistoSeg(ac){return (typeof ac.seen_pos==='number'?ac.seen_pos:(typeof ac.seen==='number'?ac.seen:null))}
+function vistoHa(ac){const v=vistoSeg(ac);if(v===null)return 'agora';if(v<5)return 'agora';if(v<90)return 'há '+Math.round(v)+' s';return 'há '+Math.round(v/60)+' min'}
+function sinalVelho(ac){const v=vistoSeg(ac);return v!==null&&v>120}
 /* Favoritos e recentes: guardados só neste navegador, sem cadastro */
 function savedList(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}}
 function savedSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -199,7 +201,7 @@ function rotaHtml(ac,ground,kmh){
   const eta=kmh>200?Math.round(falta/kmh*60):null;
   extra=`<div style="height:10px;background:#e5e7eb;border-radius:99px;margin:14px 0 8px;overflow:hidden">
    <div style="height:100%;width:${pct}%;background:#2563eb;border-radius:99px"></div></div>
-   <p class="muted" style="margin:0">Já percorreu cerca de <b>${pct}%</b> do caminho · faltam ~<b>${Math.round(falta).toLocaleString('pt-BR')} km</b>${eta?` · chegada estimada em ~<b>${eta>=60?Math.floor(eta/60)+'h'+String(eta%60).padStart(2,'0'):eta+' min'}</b> (estimativa pela velocidade atual)`:''}</p>`;
+   <p class="muted" style="margin:0">Já percorreu cerca de <b>${pct}%</b> do caminho · faltam ~<b>${Math.round(falta).toLocaleString('pt-BR')} km</b>${eta?` · faltam cerca de <b>${eta>=60?Math.floor(eta/60)+'h'+String(eta%60).padStart(2,'0'):eta+' min'} de voo</b> até perto do destino (conta simples pela velocidade de agora — não é o horário oficial de pouso)`:''}</p>`;
  }
  return `<div style="display:flex;align-items:center;gap:14px;margin-top:16px;flex-wrap:wrap">
   <div><div style="font-size:30px;font-weight:900;color:#111">${esc(r.origem.codigo||'')}</div>
@@ -224,9 +226,9 @@ function answerCard(ac){
     +'<p class="maplegend">Avião = onde ele está agora · linha azul = caminho desde que você abriu esta página · atualiza sozinho a cada 20 s.</p>'
   : '';
  return `<div class="card answer">
- <div class="flight-num">Voo ${esc(num)}${AIRLINE[iata]?' · '+esc(AIRLINE[iata]):''}<span class="live"><i></i>AO VIVO</span></div>
- <div class="big ${ground?'ground':'flying'}" data-live="big">${ground?'Está no solo agora':'Está voando agora'}</div>
- <div class="detail" data-live="detail">${ground?'O avião está no aeroporto, parado ou taxiando.':'Ele já decolou e está a caminho.'}</div>
+ <div class="flight-num">Voo ${esc(num)}${AIRLINE[iata]?' · '+esc(AIRLINE[iata]):''}${sinalVelho(ac)?'<span class="live" style="background:#fef3c7;color:#92400e"><i style="background:#f59e0b"></i>SINAL ANTIGO</span>':'<span class="live"><i></i>AO VIVO</span>'}</div>
+ <div class="big ${ground?'ground':'flying'}" data-live="big">${ground?'Está no solo':'Está voando'}</div>
+ <div class="detail" data-live="detail">${sinalVelho(ac)?'Atenção: a última posição chegou '+vistoHa(ac)+'. O avião já andou desde então — estamos esperando sinal novo.':(ground?'O avião está no aeroporto, parado ou taxiando.':'Ele já decolou e está a caminho.')}</div>
  ${rotaHtml(ac,ground,kmh)}
  <div class="facts">
  ${ground?'':`<div class="fact"><small>Altitude</small><b data-fact="alt">${metros?metros.toLocaleString('pt-BR')+' metros':'—'}</b></div>
@@ -262,7 +264,7 @@ document.addEventListener('fullscreenchange',()=>setTimeout(()=>liveMap&&liveMap
 async function search(qArg){
  const q=(qArg||document.getElementById('q').value).trim().toUpperCase().replace(/[\s-]/g,'');
  if(qArg)document.getElementById('q').value=q;
- if(!q){out.innerHTML='<div class="card"><b style="font-size:19px">Digite o número do voo</b><p class="muted" style="margin:6px 0 0">Ele está no seu bilhete ou no painel do aeroporto. Exemplo: AA958.</p></div>';return}
+ if(!q){out.innerHTML='<div class="card"><b style="font-size:19px">Digite o número do voo</b><p class="muted" style="margin:6px 0 0">Ele está no seu bilhete ou no painel do aeroporto — letras e números juntos.</p></div>';return}
  try{history.replaceState(null,'',flightURL(q))}catch(e){}
  out.innerHTML='<div class="card">Procurando o voo <b>'+esc(q)+'</b>…</div>';
  out.scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -314,8 +316,8 @@ function startLive(q,first){
   /* Atualiza só os textos: o mapa NÃO é recriado, então o zoom da pessoa
      fica, o aviãozinho desliza e a linha do caminho vai crescendo. */
   const big=out.querySelector('[data-live="big"]'), det=out.querySelector('[data-live="detail"]');
-  if(big){big.textContent=ground?'Está no solo agora':'Está voando agora';big.className='big '+(ground?'ground':'flying')}
-  if(det)det.textContent=ground?'O avião está no aeroporto, parado ou taxiando.':'Ele já decolou e está a caminho.';
+  if(big){big.textContent=ground?'Está no solo':'Está voando';big.className='big '+(ground?'ground':'flying')}
+  if(det)det.textContent=sinalVelho(ac)?'Atenção: a última posição chegou '+vistoHa(ac)+'. O avião já andou desde então — estamos esperando sinal novo.':(ground?'O avião está no aeroporto, parado ou taxiando.':'Ele já decolou e está a caminho.');
   if(!ground){
    const kmh=ac.gs?Math.round(ac.gs*1.852):0;
    const metros=typeof ac.alt_baro==='number'?Math.round(ac.alt_baro*.3048):null;
