@@ -47,6 +47,15 @@ main{padding:24px 16px 40px}
 .big{font-size:clamp(26px,6vw,36px);font-weight:800;letter-spacing:-.5px;line-height:1.15;margin:6px 0;color:#111}
 .big.ground{color:#92400e}.big.flying{color:#047857}
 .detail{font-size:16px;color:#374151}
+.route-box{background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;margin-top:16px}
+.route-box p{margin:6px 0 0}
+.route-grid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.route-code{font-size:30px;font-weight:900;line-height:1.1;color:#111;overflow-wrap:anywhere}
+.route-city{color:#6b7280;overflow-wrap:anywhere}
+.route-arrow{color:#2563eb;font-size:24px;font-weight:800}
+.progress{height:10px;background:#e5e7eb;border-radius:99px;margin:14px 0 8px;overflow:hidden}
+.progress i{display:block;height:100%;background:#2563eb;border-radius:99px}
+@media(max-width:560px){.route-code{font-size:26px}}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:16px}
 .fact{background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px}
 .fact small{display:block;color:#6b7280;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
@@ -85,6 +94,10 @@ h2{font-size:21px;letter-spacing:-.3px;margin:28px 0 4px;color:#111}
 .filterbar button.on{background:#111;color:#fff;border-color:#111}
 footer{padding:8px 16px 34px;text-align:center;color:#6b7280;font-size:13px}
 footer a{color:#4b5563}
+.guides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px;margin-top:14px}
+.guides .card{margin:0}.guides h3{margin:0 0 6px;font-size:17px}.guides p{margin:0}
+.reading p{margin:8px 0;color:#1f2937}.reading ul{margin:8px 0;padding-left:20px}.reading li{margin:6px 0;color:#1f2937}
+nav.top{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}nav.top a{color:#374151;text-decoration:none;font-size:14px;font-weight:600;border:1px solid #e5e7eb;border-radius:999px;padding:6px 12px;background:#fff}nav.top a:hover{border-color:#2563eb;color:#2563eb}
 @media (prefers-reduced-motion:reduce){.answer{animation:none}*{transition:none!important}}
 </style>
 <meta name="google-adsense-account" content="ca-pub-7406685948721942">
@@ -95,30 +108,52 @@ footer a{color:#4b5563}
 <div class="wrap">
 <div class="brand"><svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#2563eb" stroke-width="3" stroke-dasharray="5 6"/><path d="M44 14 l6 10 -11 2 z" fill="#111"/><circle cx="32" cy="32" r="5" fill="#2563eb"/><path d="M20 44 Q32 30 44 22" stroke="#9ca3af" stroke-width="2.5" fill="none"/></svg> VOOTRACK <small>· grátis, sem cadastro</small></div>
 <h1>Onde está <span>o meu voo?</span></h1>
-<p class="sub">Digite o número do voo e veja a resposta em português claro. Só isso.</p>
+<p class="sub">Digite o número do voo — ou o código do aeroporto, como GRU — e veja a resposta em português claro. Só isso.</p>
 <div class="search">
-<input id="q" placeholder="Digite o número do voo" aria-label="Número do voo" autocomplete="off">
+<input id="q" placeholder="Número do voo ou aeroporto (ex.: GRU)" aria-label="Número do voo ou código do aeroporto" autocomplete="off">
 <button id="b">Buscar</button>
 </div>
 <div class="examples" id="examples">Procurando um voo ao vivo pra você testar…</div>
 <div class="saved" id="saved"></div>
+<nav class="top" aria-label="Navegação principal"><a href="/">Início</a><a href="/guia.html">Guia</a><a href="/como-funciona-adsb.html">Como funciona</a><a href="/acompanhar-voo-familiar.html">Voo de familiar</a><a href="/codigos-de-voo-e-aeroporto.html">Códigos</a><a href="/aeroportos.html">Aeroportos</a><a href="/sobre.html">Sobre</a><a href="/contato.html">Contato</a></nav>
 </div>
 </header>
 <main><div class="wrap">
 <div id="out"></div>
-<h2>Aviões próximos a um aeroporto agora</h2>
+<h2 id="aeroportos">Aviões próximos a um aeroporto agora</h2>
 <p class="muted" style="margin:0">Escolha um aeroporto e toque num voo para ver onde ele está. São aviões chegando, saindo ou passando perto dele neste instante.</p>
 <div class="chips" id="chips"></div>
 <div id="near"></div>
+
+<h2>Como funciona, em 30 segundos</h2>
+<div class="card reading">
+<p>O avião anuncia a própria posição pelo rádio (um sinal chamado ADS-B). Receptores de voluntários escutam esse anúncio e publicam na internet. O VOOTRACK lê esses dados e traduz para português claro: <b>está no solo ou está voando</b>, onde está no mapa, a que altitude em metros e a que velocidade em km/h.</p>
+<ul>
+<li><b>Sem cadastro e grátis</b> — digite o número do voo, ou o código do aeroporto como GRU, e pronto.</li>
+<li><b>Honesto sobre o que não sabe:</b> horário oficial, portão e cancelamento são da companhia; quando a fonte gratuita não traz a rota, o cartão diz “não informado” em vez de inventar.</li>
+<li><b>Sinal antigo é avisado:</b> se a última posição é de minutos atrás, mostramos isso claramente.</li></ul>
+<p>Quer entender de verdade? Leia <a href="/como-funciona-adsb.html">como funciona o rastreamento de voos</a>.</p></div>
+<h2>Guias para acompanhar sem se perder</h2>
+<div class="guides">
+<div class="card"><h3><a href="/guia.html">Como acompanhar pelo número</a></h3><p class="muted">Onde achar o número do voo, como ler cada informação do cartão e o que fazer se ele não aparecer.</p></div>
+<div class="card"><h3><a href="/acompanhar-voo-familiar.html">Voo de um familiar</a></h3><p class="muted">Antes, durante e depois do pouso: quando sair para buscar e o que fazer se o voo atrasar.</p></div>
+<div class="card"><h3><a href="/codigos-de-voo-e-aeroporto.html">Códigos explicados</a></h3><p class="muted">LA, G3, AD, GRU, CGB: o que cada código significa e qual deles digitar aqui.</p></div>
+<div class="card"><h3><a href="/aeroportos.html">Aeroportos ao vivo</a></h3><p class="muted">Os aviões em GRU, CGH, BSB, CGB e outros aeroportos agora, com explicação de cada um.</p></div>
+</div>
 <h2>Perguntas frequentes</h2>
-<div class="card"><b>Como acompanho um voo?</b><p class="muted">Digite o número do voo do bilhete (letras e números juntos) e aperte Buscar. Ou toque num voo da lista “Voando agora”, que só mostra avião no ar neste instante. Mostramos se ele está no solo ou voando, com mapa ao vivo.</p>
+<div class="card"><b>Como acompanho um voo?</b><p class="muted">Digite o número do voo do bilhete (letras e números juntos) e aperte Buscar. Se digitar o código de um aeroporto, como GRU, mostramos a lista de aviões próximos a ele. Ou toque num voo da lista “Voando agora”, que só mostra avião no ar neste instante. Mostramos se ele está no solo ou voando, com mapa ao vivo.</p>
 <b>Por que meu voo não apareceu?</b><p class="muted">Os dados vêm de receptores voluntários. Se o avião ainda não ligou o sinal, já pousou faz tempo ou está fora da área dos receptores, ele não aparece naquele instante.</p>
 <b>É grátis? Precisa de cadastro?</b><p class="muted">É grátis e sem cadastro.</p>
+
+<b>O que significa altitude e velocidade no cartão?</b><p class="muted">Altitude é a altura do avião em metros (em cruzeiro, costuma ficar entre 9.000 e 12.000 m). Velocidade é em km/h em relação ao solo (em cruzeiro, perto de 800–900 km/h). Mostramos também se ele está subindo, descendo ou nivelado, em português.</p>
+<b>Posso mandar o voo para a família?</b><p class="muted">Pode. Depois de buscar, use “Copiar link deste voo” ou o botão do WhatsApp. Quem abrir cai direto no mapa ao vivo, sem digitar nada e sem cadastro.</p>
+<b>Por que às vezes aparece “SINAL ANTIGO”?</b><p class="muted">Porque a última posição captada pelos receptores é de alguns minutos atrás — comum sobre o oceano ou em região com poucos receptores. Avisamos em vez de fingir que o avião está parado ali.</p>
+<b>Vocês avisam quando o voo pousa?</b><p class="muted">Não enviamos alertas nem notificações. Favorite o voo e abra o link quando quiser: a tela atualiza sozinha a cada 20 segundos.</p>
 <b>Posso confiar para decidir minha viagem?</b><p class="muted">O VOOTRACK é informativo e não oficial. Para horários, portões e cancelamentos, confirme sempre com a companhia aérea.</p></div>
 </div></main>
 <footer>Dados reais ao vivo de contribuidores <a href="https://adsb.lol">adsb.lol</a> (licença ODbL 1.0) · Mapa © OpenStreetMap.
 Site informativo, não oficial.<br>
-<a href="/guia.html">Guia</a> · <a href="/aeroportos.html">Aeroportos</a> · <a href="/sobre.html">Sobre</a> · <a href="/privacidade.html">Privacidade</a> · <a href="/termos.html">Termos</a> · <a href="/contato.html">Contato</a></footer>
+<a href="/">Início</a> · <a href="/guia.html">Guia</a> · <a href="/como-funciona-adsb.html">Como funciona</a> · <a href="/acompanhar-voo-familiar.html">Voo de familiar</a> · <a href="/codigos-de-voo-e-aeroporto.html">Códigos</a> · <a href="/aeroportos.html">Aeroportos</a> · <a href="/sobre.html">Sobre</a> · <a href="/contato.html">Contato</a> · <a href="/privacidade.html">Privacidade</a> · <a href="/termos.html">Termos</a></footer>
 <div id="cookies" style="display:none;position:fixed;left:14px;right:14px;bottom:14px;z-index:50;background:#fff;color:#111;border:1px solid #e5e7eb;border-radius:14px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.15);max-width:640px;margin:0 auto">
 <b>Cookies</b><p style="margin:6px 0 12px;color:#4b5563;font-size:14px">Usamos o mínimo para o site funcionar. Se exibirmos anúncios, parceiros como o Google podem usar cookies de publicidade. Veja a <a href="/privacidade.html" style="color:#2563eb">Política de Privacidade</a>.</p>
 <button id="ck-ok" style="background:#2563eb;color:#fff;border:0;border-radius:10px;padding:11px 20px;font-weight:800;cursor:pointer">Aceitar</button>
@@ -163,7 +198,7 @@ function renderSaved(){
 }
 function saveRecent(num){if(!num)return;const r=savedList('vootrack-rec').filter(n=>n!==num);r.unshift(num);savedSet('vootrack-rec',r.slice(0,5));renderSaved()}
 function toggleFav(btn){
- const q=document.getElementById('q').value.trim().toUpperCase().replace(/[\s-]/g,'');if(!q)return;
+ const q=document.getElementById('q').value.trim().toUpperCase().replace(/[\u0300-\u036f]/g,'');if(!q)return;
  let f=savedList('vootrack-fav');
  if(f.includes(q)){f=f.filter(n=>n!==q);btn.textContent='Favoritar';btn.classList.remove('on')}
  else{f.unshift(q);btn.textContent='Favoritado';btn.classList.add('on')}
@@ -190,28 +225,52 @@ async function fetchNear(lat,lon){
 function distKm(a,b,c,d){const R=6371,t=x=>x*Math.PI/180;
  const h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;
  return 2*R*Math.asin(Math.sqrt(h));}
+function coordsOk(p){return !!p&&typeof p.lat==='number'&&typeof p.lon==='number'&&isFinite(p.lat)&&isFinite(p.lon)}
+function rotaValida(r){return !!(r&&r.origem&&r.destino&&(r.origem.codigo||r.origem.cidade)&&(r.destino.codigo||r.destino.cidade))}
 function rotaHtml(ac,ground,kmh){
- const r=ac.rota;
- if(!r)return '<p class="muted" style="margin:12px 0 0">Origem e destino não informados para este voo na fonte gratuita.</p>';
- let extra='';
- if(typeof ac.lat==='number'&&!ground){
-  const total=distKm(r.origem.lat,r.origem.lon,r.destino.lat,r.destino.lon);
+ const r=ac&&ac.rota;
+ if(!rotaValida(r))return `<div class="route-box" data-live="rota" role="note">
+  <b>Origem → destino: não informado</b>
+  <p class="muted">A fonte gratuita não trouxe a rota deste voo, então também não dá pra estimar a chegada sem inventar dado. Horário oficial de pouso e portão também não são informados aqui — confirme com a companhia. A posição e a velocidade deste cartão são as reais de agora.</p></div>`;
+ let chegada='';
+ if(ground){
+  chegada='<p class="muted"><b>Chegada:</b> não dá pra estimar com o avião no solo, e o horário oficial de pouso não é informado pela fonte gratuita — confirme com a companhia.</p>';
+ }else if(typeof ac.lat!=='number'||!coordsOk(r.destino)){
+  chegada='<p class="muted"><b>Chegada:</b> não dá pra estimar agora porque falta a posição atual ou a posição do destino na fonte gratuita. O horário oficial de pouso também não é informado aqui — confirme com a companhia.</p>';
+ }else{
   const falta=distKm(ac.lat,ac.lon,r.destino.lat,r.destino.lon);
-  const pct=Math.max(0,Math.min(100,Math.round((1-falta/Math.max(total,1))*100)));
-  const eta=kmh>200?Math.round(falta/kmh*60):null;
-  extra=`<div style="height:10px;background:#e5e7eb;border-radius:99px;margin:14px 0 8px;overflow:hidden">
-   <div style="height:100%;width:${pct}%;background:#2563eb;border-radius:99px"></div></div>
-   <p class="muted" style="margin:0">Já percorreu cerca de <b>${pct}%</b> do caminho · faltam ~<b>${Math.round(falta).toLocaleString('pt-BR')} km</b>${eta?` · faltam cerca de <b>${eta>=60?Math.floor(eta/60)+'h'+String(eta%60).padStart(2,'0'):eta+' min'} de voo</b> até perto do destino (conta simples pela velocidade de agora — não é o horário oficial de pouso)`:''}</p>`;
+  const faltaTxt=Math.round(falta).toLocaleString('pt-BR');
+  let barra='';
+  if(coordsOk(r.origem)){
+   const total=distKm(r.origem.lat,r.origem.lon,r.destino.lat,r.destino.lon);
+   if(total>0&&falta<total){
+    let pct=Math.round((1-falta/total)*100);
+    if(falta>1)pct=Math.min(pct,99);
+    barra=`<div class="progress" aria-hidden="true"><i style="width:${pct}%"></i></div>`
+     +`<p class="muted" style="margin:0">Já percorreu cerca de <b>${pct}%</b> do caminho · faltam ~<b>${faltaTxt} km</b></p>`;
+   }
+  }
+  if(falta<1){
+   chegada=barra+'<p class="muted">Ele já está bem perto do destino no mapa. O horário oficial de pouso não é informado pela fonte gratuita — confirme com a companhia.</p>';
+  }else if(kmh>200){
+   const eta=Math.round(falta/kmh*60);
+   const etaTxt=eta<=5?'poucos minutos':(eta>=60?Math.floor(eta/60)+'h'+String(eta%60).padStart(2,'0'):eta+' min');
+   chegada=barra+(barra?'':'<p class="muted" style="margin:0">Faltam ~<b>'+faltaTxt+' km</b></p>')
+    +`<p class="muted">Faltam cerca de <b>${etaTxt} de voo</b> até perto do destino (conta simples pela velocidade de agora — não é o horário oficial de pouso).</p>`;
+  }else{
+   chegada=barra+(barra?'':'<p class="muted" style="margin:0">Faltam ~<b>'+faltaTxt+' km</b> até perto do destino.</p>')
+    +'<p class="muted"><b>Chegada:</b> a velocidade de agora não permite estimar sem inventar dado, e o horário oficial de pouso não é informado pela fonte gratuita — confirme com a companhia.</p>';
+  }
  }
- return `<div style="display:flex;align-items:center;gap:14px;margin-top:16px;flex-wrap:wrap">
-  <div><div style="font-size:30px;font-weight:900;color:#111">${esc(r.origem.codigo||'')}</div>
-  <div class="muted">${esc(r.origem.cidade||'')}</div></div>
-  <div style="flex:1;min-width:60px;text-align:center;color:#2563eb;font-size:24px">→</div>
-  <div style="text-align:right"><div style="font-size:30px;font-weight:900;color:#111">${esc(r.destino.codigo||'')}</div>
-  <div class="muted">${esc(r.destino.cidade||'')}</div></div></div>${extra}
-  <p class="muted" style="font-size:13px;margin:10px 0 0">Rota cadastrada para este número de voo. Horários programados e portão não são informados pela fonte gratuita — confirme com a companhia.</p>`;
+ return `<div class="route-box" data-live="rota">
+  <div class="route-grid">
+  <div><div class="route-code">${esc(r.origem.codigo||'—')}</div>
+  <div class="route-city">${esc(r.origem.cidade||'Cidade não informada')}</div></div>
+  <div class="route-arrow" aria-hidden="true">→</div>
+  <div style="text-align:right"><div class="route-code">${esc(r.destino.codigo||'—')}</div>
+  <div class="route-city">${esc(r.destino.cidade||'Cidade não informada')}</div></div></div>${chegada}
+  <p class="muted" style="font-size:13px">Rota cadastrada para este número de voo. Horários programados e portão não são informados pela fonte gratuita.</p></div>`;
 }
-
 function answerCard(ac){
  const num=pretty((ac.flight||'').trim());
  const iata=(num.match(/^[A-Z][A-Z0-9]/)||[])[0];
@@ -261,10 +320,40 @@ function mapFull(){
  setTimeout(()=>liveMap&&liveMap.invalidateSize(),350);
 }
 document.addEventListener('fullscreenchange',()=>setTimeout(()=>liveMap&&liveMap.invalidateSize(),200));
+function semAcento(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim()}
+function findAirport(q){
+ const alvo=semAcento(q);
+ return AIRPORTS.find(([code,name])=>code===alvo
+  ||name.split('·').some(parte=>semAcento(parte)===alvo))||null;
+}
+let aeroportoSelecionado=null;
+function openAirport(ap){
+ const [code,name,lat,lon]=ap;
+ document.getElementById('q').value=code;
+ try{history.replaceState(null,'',location.origin+location.pathname+'?aeroporto='+encodeURIComponent(code))}catch(e){}
+ out.innerHTML='<div class="card answer"><div class="flight-num">Aeroporto</div>'
+  +'<div class="big">'+esc(code)+' · '+esc(name)+'</div>'
+  +'<div class="detail">Isso é código de aeroporto, não número de voo. A lista de aviões próximos a '+esc(name)+' está logo abaixo — toque num voo pra ver onde ele está.</div></div>';
+ const btn=document.querySelector('.chips button[data-code="'+code+'"]');
+ const lista=loadNear(code,name,lat,lon,btn);
+ const titulo=document.getElementById('aeroportos');
+ if(titulo)titulo.scrollIntoView({behavior:'smooth',block:'start'});
+ return lista;
+}
+function unknownAirport(q){
+ document.getElementById('q').value=q;
+ out.innerHTML='<div class="card answer"><b style="font-size:20px">Ainda não temos o aeroporto '+esc(q)+' na lista</b>'
+  +'<p>Isso parece código de aeroporto, não número de voo — por isso não procuramos como voo. Escolha um destes pra ver os aviões próximos agora:</p>'
+  +'<div class="examples" style="margin-top:0">'+AIRPORTS.map(([code])=>'<button onclick="search(\''+code+'\')">'+code+'</button>').join('')+'</div></div>';
+ out.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
 async function search(qArg){
  const q=(qArg||document.getElementById('q').value).trim().toUpperCase().replace(/[\s-]/g,'');
  if(qArg)document.getElementById('q').value=q;
- if(!q){out.innerHTML='<div class="card"><b style="font-size:19px">Digite o número do voo</b><p class="muted" style="margin:6px 0 0">Ele está no seu bilhete ou no painel do aeroporto — letras e números juntos.</p></div>';return}
+ if(!q){out.innerHTML='<div class="card"><b style="font-size:19px">Digite o número do voo</b><p class="muted" style="margin:6px 0 0">Ele está no seu bilhete ou no painel do aeroporto — letras e números juntos. Ou digite o código do aeroporto, como GRU, pra ver os aviões próximos a ele.</p></div>';return}
+ const ap=findAirport(q);
+ if(ap)return openAirport(ap);
+ if(/^[A-Z]{3}$/.test(q))return unknownAirport(q);
  try{history.replaceState(null,'',flightURL(q))}catch(e){}
  out.innerHTML='<div class="card">Procurando o voo <b>'+esc(q)+'</b>…</div>';
  out.scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -318,6 +407,8 @@ function startLive(q,first){
   const big=out.querySelector('[data-live="big"]'), det=out.querySelector('[data-live="detail"]');
   if(big){big.textContent=ground?'Está no solo':'Está voando';big.className='big '+(ground?'ground':'flying')}
   if(det)det.textContent=sinalVelho(ac)?'Atenção: a última posição chegou '+vistoHa(ac)+'. O avião já andou desde então — estamos esperando sinal novo.':(ground?'O avião está no aeroporto, parado ou taxiando.':'Ele já decolou e está a caminho.');
+  const rotaEl=out.querySelector('[data-live="rota"]');
+  if(rotaEl)rotaEl.outerHTML=rotaHtml(ac,ground,ac.gs?Math.round(ac.gs*1.852):0);
   if(!ground){
    const kmh=ac.gs?Math.round(ac.gs*1.852):0;
    const metros=typeof ac.alt_baro==='number'?Math.round(ac.alt_baro*.3048):null;
@@ -340,6 +431,7 @@ function startLive(q,first){
 }
 
 async function loadNear(code,name,lat,lon,btn){
+ aeroportoSelecionado=code;
  document.querySelectorAll('.chips button').forEach(b=>b.classList.remove('on'));
  if(btn)btn.classList.add('on');
  near.innerHTML='<div class="card">Carregando aviões em '+esc(name)+'…</div>';
@@ -368,7 +460,8 @@ async function loadNear(code,name,lat,lon,btn){
  renderRows('todos');
 }
 document.getElementById('b').onclick=()=>search();
-const _vooInicial=new URLSearchParams(location.search).get('voo');
+const _params=new URLSearchParams(location.search);
+const _vooInicial=_params.get('voo')||_params.get('aeroporto');
 if(_vooInicial)search(_vooInicial);
 document.getElementById('q').onkeydown=e=>{if(e.key==='Enter')search()};
 /* Exemplos sempre ao vivo: voo fixo fora do ar caía em "não achei" e quebrava a primeira impressão */
@@ -392,9 +485,11 @@ const chips=document.getElementById('chips');
 AIRPORTS.forEach(([code,name,lat,lon],i)=>{
  const btn=document.createElement('button');
  btn.textContent=code+' · '+name;
+ btn.dataset.code=code;
+ if(aeroportoSelecionado===code)btn.classList.add('on');
  btn.onclick=()=>loadNear(code,name,lat,lon,btn);
  chips.appendChild(btn);
- if(i===0)loadNear(code,name,lat,lon,btn);
+ if(i===0&&!aeroportoSelecionado)loadNear(code,name,lat,lon,btn);
 });
 </script>
 </body>

@@ -1,12 +1,15 @@
 # VOOTRACK
 > Acompanhamento de voos comerciais em tempo real, em português claro. Grátis, sem cadastro.
-Digite o número do voo (ex.: AA958) e veja se ele está no solo ou voando agora, com mapa ao vivo,
-altitude em metros e velocidade em km/h. Dados de contribuidores adsb.lol (ODbL 1.0); mapa OpenStreetMap.
-Site informativo, não oficial: para horários e portões, consulte a companhia aérea.
+Digite o número do voo (ex.: LA8084) ou o código do aeroporto (ex.: GRU) e veja se o avião está no solo ou voando agora, com mapa ao vivo, altitude em metros e velocidade em km/h. Dados de contribuidores adsb.lol (ODbL 1.0); mapa OpenStreetMap.
+Site informativo, não oficial: para horários, portões, atrasos e cancelamentos, consulte a companhia aérea e o aeroporto.
 ## Páginas
 - [Início](https://vootrack.vercel.app/)
 - [Guia: como acompanhar um voo pelo número](https://vootrack.vercel.app/guia.html)
+- [Como funciona o rastreamento ADS-B](https://vootrack.vercel.app/como-funciona-adsb.html)
+- [Acompanhar o voo de um familiar e atrasos](https://vootrack.vercel.app/acompanhar-voo-familiar.html)
+- [Códigos de voo e de aeroporto](https://vootrack.vercel.app/codigos-de-voo-e-aeroporto.html)
 - [Aeroportos ao vivo](https://vootrack.vercel.app/aeroportos.html)
 - [Sobre](https://vootrack.vercel.app/sobre.html)
+- [Contato](https://vootrack.vercel.app/contato.html)
 - [Privacidade](https://vootrack.vercel.app/privacidade.html)
 - [Termos](https://vootrack.vercel.app/termos.html)
